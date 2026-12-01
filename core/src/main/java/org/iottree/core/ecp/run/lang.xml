@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dd_class id="1" name="ua_lang"  name_jp=""  >
+
+
+	<dd_node id="1" name="ru_trigger_evt" name_cn="触发事件/报警/故障" name_en="Trigger Event/Error/Alarm" 
+			desc_cn="根据输入条件计算是否触发某个事件/报警/故障"	desc_en="Calculate whether to trigger an event/alarm/fault based on input conditions"/>
+	
+	<dd_node id="1" name="ru_js" name_cn="JS" name_en="JS" 
+			desc_cn=""	desc_en=""/>
+		
+ 
+</dd_class>

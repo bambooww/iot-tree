@@ -2,8 +2,14 @@ package org.iottree.core.ecp;
 
 import org.json.JSONObject;
 
-public class ECPPlugin extends ECPBase
+/**
+ * prop plugin (provider)
+ * 
+ * @author jason.zhu
+ */
+public abstract class ECPPropsPlugin extends ECPBase
 {
+	
 	// inner x ratio in unit [0-1]
 	float in_x = 0 ;
 	
@@ -13,20 +19,20 @@ public class ECPPlugin extends ECPBase
 	ECPNode owner ;
 	
 	
-	public ECPPlugin(ECPNode owner,String id)
+	public ECPPropsPlugin(ECPNode owner,String id)
 	{
 		super(id);
 		this.owner = owner ;
 	}
 	
-	public ECPPlugin copyMe(ECPNode nd)
-	{
-		ECPPlugin r = new ECPPlugin(nd,this.getId()) ;
-		r.setBasic(this.getTitle(), this.getDesc());
-		r.in_x = this.in_x ;
-		r.in_y = this.in_y ;
-		return r ;
-	}
+//	public ECPPropsPlugin copyMe(ECPNode nd)
+//	{
+//		ECPPropsPlugin r = new ECPPropsPlugin(nd,this.getId()) ;
+//		r.setBasic(this.getTitle(), this.getDesc());
+//		r.in_x = this.in_x ;
+//		r.in_y = this.in_y ;
+//		return r ;
+//	}
 //	@Override
 //	public String getTP()
 //	{
@@ -42,6 +48,8 @@ public class ECPPlugin extends ECPBase
 	{
 		return this.owner ;
 	}
+	
+	public abstract String getPlugName() ;
 	
 	public float getInX()
 	{

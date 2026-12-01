@@ -4,9 +4,9 @@ import org.json.JSONObject;
 
 public abstract class ECPBase
 {
-	//private final ECPNet net;
-	
 	private final String id ;
+	
+	private String name ;
 	
 	private String title ;
 	
@@ -17,7 +17,10 @@ public abstract class ECPBase
 		this.id = id ;
 	}
 	
-	
+	public String getName()
+	{
+		return this.name ;
+	}
 	
 	public final String getId()
 	{
@@ -49,11 +52,12 @@ public abstract class ECPBase
 	
 	public JSONObject toJO()
 	{
-		return new JSONObject().put("id",this.id).put("title", this.title).putOpt("d", desc);
+		return new JSONObject().put("id",this.id).putOpt("n", this.name).put("title", this.title).putOpt("d", desc);
 	}
 	
 	public boolean fromJO(JSONObject jo)
 	{
+		this.name = jo.optString("n") ;
 		this.title = jo.optString("title") ;
 		this.desc = jo.optString("desc") ;
 		return true;

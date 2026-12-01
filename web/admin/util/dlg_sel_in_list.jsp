@@ -5,7 +5,6 @@
 	org.iottree.core.conn.*,
 				org.iottree.core.util.*,
 				org.iottree.core.basic.*,
-				org.iottree.ext.opcda.*,
 	java.io.*,
 	java.util.*,
 	java.net.*,
@@ -46,7 +45,7 @@ var opener_list_id = "<%=opener_list_id%>" ;
 
 var ow = dlg.get_opener_w();
 
-var list_ob = null ;
+var list_ob = dlg.get_opener_opt("list_items") ;
 var seled_ids = []
 if(opener_list_id)
 {

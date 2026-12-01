@@ -11,6 +11,9 @@
 String title = "" ;
 ECPCompManager.getInstance().getLibMap();
 boolean b_dlg = "true".equalsIgnoreCase(request.getParameter("dlg")) ;
+String libid = request.getParameter("libid") ;
+if(libid==null)
+	libid = "" ;
 %>
 <html>
 <head>
@@ -71,7 +74,7 @@ table {table-layout: fixed;width:100%;border:1px solid #ccc;}
 </fieldset>
 
 <fieldset class="layui-elem-field"  style="<%=css2%>">
-  <legend><wbt:g>preview</wbt:g>-</legend>
+  <legend><wbt:g>preview</wbt:g></legend>
   <div class="layui-field-box" style="overflow: hidden;">
   	 <div  id="preview" style="background-color: #333;width:70%;border:1px solid red;height:90%;"></div>
   	 <div class="right_op" style="">
@@ -103,6 +106,7 @@ if(!b_dlg)
 var b_dlg = <%=b_dlg%> ;
 if(b_dlg)
 	dlg.resize_to(860,660);
+var libid = "<%=libid%>";
 var ecp_shower = new ecp.ECPShower("preview");
 var form;
 var table;
@@ -113,6 +117,8 @@ layui.use(['form','table'], function(){
 		  
 		  update_lib_comps()
 	  })
+	  if(libid)
+	  	$("#libid").val(libid) ;
 	  form.render();
 	  
 	  table = layui.table;
@@ -197,6 +203,7 @@ function on_sel_comp(d)
 
 function preview_comp(d)
 {
+	//ecp_shower = new ecp.ECPShower("preview");
 	ecp_shower.drawComp(d) ;
 }
 

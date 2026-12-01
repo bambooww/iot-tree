@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import org.iottree.core.ecp.ECPComp.Head;
 import org.iottree.core.util.IdCreator;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 public abstract class ECPCompLib extends ECPNetContainer
@@ -29,7 +30,6 @@ public abstract class ECPCompLib extends ECPNetContainer
 	{
 		return "comp";
 	}
-	
 
 	@Override
 	public String getContainerId()
@@ -53,28 +53,28 @@ public abstract class ECPCompLib extends ECPNetContainer
 	}
 
 	
-	/**
-	 * for edit wrapper
-	 */
-	@Override
-	public void saveNet(ECPNet mnn) throws Exception
-	{
-		ECPNode nd = null;
-		for(ECPNode pn : mnn.id2node.values())
-		{
-			nd = pn ;
-			break ;
-		}
-		if(nd==null || !(nd instanceof ECPComp))
-			throw new IllegalArgumentException("not ECPComp in net") ;
-		this.saveComp((ECPComp)nd);
-	}
-	
-	@Override
-	public ECPNet delNet(String net_id) throws Exception
-	{
-		throw new Exception("not supported") ;
-	}
+//	/**
+//	 * for edit wrapper
+//	 */
+//	@Override
+//	public void saveNet(ECPNet mnn) throws Exception
+//	{
+//		ECPNode nd = null;
+//		for(ECPNode pn : mnn.id2node.values())
+//		{
+//			nd = pn ;
+//			break ;
+//		}
+//		if(nd==null || !(nd instanceof ECPComp))
+//			throw new IllegalArgumentException("not ECPComp in net") ;
+//		this.saveComp((ECPComp)nd);
+//	}
+//	
+//	@Override
+//	public ECPNet delNet(String net_id) throws Exception
+//	{
+//		throw new Exception("not supported") ;
+//	}
 	
 	public final void setLibBasic(String t,String d) throws Exception
 	{
@@ -211,5 +211,9 @@ public abstract class ECPCompLib extends ECPNetContainer
 	protected abstract JSONObject loadCompById(String comp_id) throws Exception;
 	
 	protected abstract void saveCompById(String comp_id,JSONObject jo) throws Exception;
+	
+	protected abstract JSONObject loadExtByCompId(String comp_id) throws Exception;
+	
+	protected abstract void saveExtByCompId(String comp_id,JSONObject jo) throws Exception;
 }
 

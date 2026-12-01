@@ -224,4 +224,16 @@ public class ECPConn extends ECPBase
 	{
 		fromJOLocal(jo);
 	}
+	
+	public JSONObject extractExtJO()
+	{
+		JSONObject ret = new JSONObject() ;
+		
+		return ret ;
+	}
+	
+	void injectExtJO(JSONObject jo)
+	{
+		
+	}
 }

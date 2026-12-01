@@ -16,7 +16,6 @@
 //String un = up.getUserInfo().getFullName();
 
 List<UAPrj> prjs = UAManager.getInstance().listPrjs();
-
 String using_lan = Lan.getUsingLang() ;
 String sname = "Server";
 
@@ -33,7 +32,6 @@ int cc = 0 ;
     <meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
     <meta http-equiv="X-UA-Compatible" content="IE=edge,Chrome=1">
     <title>IOT-Tree</title>
-    <link href="./inc/favicon.ico?v=0" rel="shortcut icon" type="image/x-icon">
 <jsp:include page="head.jsp">
 	<jsp:param value="true" name="sel_menu"/>
 </jsp:include>
@@ -414,6 +412,7 @@ if(rep.isAutoStart())
 							<%
 							ECPManager ecpmgr = ECPManager.getInstanceUA() ;
 							String mgr_id = ecpmgr.getMgrId() ;
+							String ecp_c_uid = ecpmgr.getContainerUID() ;
 	for(ECPNet net:ecpmgr.listNets())
 {
 		String netid = net.getId() ;
@@ -425,6 +424,12 @@ if(rep.isAutoStart())
 		<i class="fa-solid fa-network-wired"></i> &nbsp;<a class="text title" href="javascript:open_ecp('<%=net_uid%>')" data-id="8"><%=net.getTitle() %></a>
 		
 		<span class="btn_sh">
+			<a href="javascript:ecp_add_or_edit('<%=ecp_c_uid%>','<%=netid %>')" title="edit lib">
+	              <span class="fa-stack fa-1x">
+								  <i class="fa fa-square fa-stack-1x"></i>
+								  <i class="fa fa fa-pencil  fa-stack-1x fa-inverse"></i>
+								</span>
+	           </a>
            <a href="javascript:ecp_export('<%=ecpmgr.getMgrId() %>','<%=netid%>')" title="export">
               <span class="fa-stack">
 							  <i class="fa fa-square fa-stack-1x"></i>
@@ -442,7 +447,7 @@ if(rep.isAutoStart())
 <%
 }
 %>
-	<span class="lib_item" onclick="ecp_add_or_edit('<%=mgr_id%>')"><i class="fa-solid fa-plus fa-lg"></i></span>
+	<span class="lib_item" onclick="ecp_add_or_edit('<%=ecp_c_uid%>')"><i class="fa-solid fa-plus fa-lg"></i></span>
 				
 						</div>
 						<div style="width:100%;text-align: center"><i class="fa fa-arrow-down"></i></div>
@@ -497,9 +502,7 @@ if(m)
 					<div class="iot-mod iot-question-detail iot-item">
 					    <div class="mod-head">
 					        <h1>&nbsp;<wbt:lang>devtree</wbt:lang> & <wbt:lang>model</wbt:lang></h1>
-					        
 					        <div style="float:left;top:5px;position: absolute;left:210px" >
-					        
 					        <a href="javascript:tree_import()">
 					        	<span class="fa-stack">
 							  <i class="fa fa-square fa-stack-1x"></i>
@@ -1431,7 +1434,7 @@ function ecp_del(mgrid,netid)
 				});
 }
 
-function ecp_add_or_edit(mgrid,netid)
+function ecp_add_or_edit(container_uid,netid)
 {
 	var tt = "<wbt:lang>edit,ecp</wbt:lang>" ;
 	if(!netid)
@@ -1440,7 +1443,7 @@ function ecp_add_or_edit(mgrid,netid)
 		tt = "<wbt:lang>add,ecp</wbt:lang>" ;
 	}
 		
-	dlg.open("./ecp/ecp_net_edit.jsp?mgr_id="+mgrid+"&net_id="+netid,
+	dlg.open("./ecp/ecp_net_edit.jsp?container_uid="+container_uid+"&net_id="+netid,
 			{title:tt},
 			['<wbt:lang>ok</wbt:lang>','<wbt:lang>cancel</wbt:lang>'],
 			[
@@ -1453,7 +1456,8 @@ function ecp_add_or_edit(mgrid,netid)
 							 return;
 						 }
 						 ret.op="add_edit_net" ;
-						 ret.mgr_id = mgrid ;
+						 ret.container_uid = container_uid ;
+						 ret.net_id = netid; 
 						 send_ajax("./ecp/ecp_ajax.jsp",ret,(bsucc,rr)=>{
 							 if(!bsucc || rr.indexOf("succ")!=0)
 								{

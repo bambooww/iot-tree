@@ -10,14 +10,14 @@
 	"%><%@ taglib uri="wb_tag" prefix="w"%><%!
 
 %><%
-if(!Convert.checkReqEmpty(request, out, "mgr_id"))
+if(!Convert.checkReqEmpty(request, out, "prj_id"))
 	return ;
 
-String mgr_id = request.getParameter("mgr_id") ;
-ECPManager mnm= ECPManager.getInstanceByMgrId(mgr_id) ;
+String prj_id = request.getParameter("prj_id") ;
+ECPManager mnm= ECPManager.getInstanceByPrjId(prj_id) ;
 if(mnm==null)
 {
-	out.print("no ECPManager with mgr id="+mgr_id) ;
+	out.print("no ECPManager with prj id="+prj_id) ;
 	return ;
 }
 List<ECPNet> nets = mnm.listNets() ;
@@ -115,7 +115,7 @@ for(ECPNet net:nets)
  --%>
 <script>
 
-var mgr_id="<%=mgr_id%>" ;
+var mgr_id="<%=prj_id%>" ;
 
 function open_net(netid,tt)
 {

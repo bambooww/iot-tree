@@ -2590,6 +2590,34 @@ public class Convert
 	{
 		return getElementSubChild(ele, tagname);
 	}
+	
+
+	public static byte[] readStreamBytes(InputStream inputs,int maxlen) throws IOException
+	{
+		ByteArrayOutputStream baos = new ByteArrayOutputStream() ;
+		byte[] bs = new byte[1024] ;
+		int rc;
+		int len = 0 ;
+		while((rc=inputs.read(bs))>=0)
+		{
+			len += rc ;
+			if(len>=maxlen)
+				throw new IOException("read len max") ;
+			baos.write(bs, 0, rc);
+		}
+		return baos.toByteArray() ;
+	}
+
+	public static String readStreamTxt(InputStream inputs,int maxlen,String encod) throws IOException
+	{
+		byte[] bs = readStreamBytes(inputs,maxlen) ;
+		return new String(bs,encod) ;
+	}
+	
+	public static String readStreamTxt(InputStream inputs,int maxlen)  throws IOException
+	{
+		return readStreamTxt(inputs,maxlen,"UTF-8") ;
+	}
 
 	public static void writeFileTxt(File f,String txt,String encod) throws IOException
 	{

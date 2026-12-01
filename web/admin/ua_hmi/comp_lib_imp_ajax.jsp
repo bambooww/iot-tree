@@ -6,10 +6,7 @@
 				 org.iottree.core.util.web.*,
 				 org.iottree.core.*,
 				 org.iottree.core.comp.*,
-				 org.iottree.core.util.xmldata.*,
-				 org.apache.commons.fileupload.*,
-org.apache.commons.fileupload.servlet.*,
-org.apache.commons.fileupload.disk.*"%><%!
+				 org.iottree.core.util.xmldata.*"%><%!
 		
 %><%
 if(!Convert.checkReqEmpty(request, out, "tmpfn","libtitle","op"))

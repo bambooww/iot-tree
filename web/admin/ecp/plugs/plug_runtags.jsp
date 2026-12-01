@@ -5,59 +5,52 @@
 	org.iottree.core.util.*,
 	java.io.*,org.json.*,
 	java.util.*,
-	java.net.*,org.iottree.core.devtree.*,
+	java.net.*,org.iottree.core.ecp.*,
 	java.util.*"%><%@ taglib uri="wb_tag" prefix="wbt"%>
 <%
-if(!Convert.checkReqEmpty(request, out, "treeid"))
+if(!Convert.checkReqEmpty(request, out, "net_uid"))
 	return ;
 
-String treeid = request.getParameter("treeid") ;
-String tree_nid = request.getParameter("tree_nid") ;
-DTTree tree = DTTreeManager.getInstance().getTreeById(treeid);
-if(tree==null)
+String net_uid = request.getParameter("net_uid") ;
+ECPNet net = ECPManager.getNetByUID(net_uid) ;
+if(net==null)
 {
-out.println("no device tree found") ;
-return ;
-}
-String title = "" ;
-DTNode node = null;
-JSONArray jarr = new JSONArray() ;
-DTRunTag last_runtag = null ;
-if(Convert.isNotNullEmpty(tree_nid))
-{
-	node = tree.findNodeById(tree_nid);
-	if(node==null)
-	{
-		out.print("no tree node found") ;
-		return ;
-	}
-	title = node.getTitle() ;
-	LinkedHashMap<String,DTRunTag> tags_map = node.getRunTagsMap() ;
-	
-	for(DTRunTag rt:tags_map.values())
-	{
-		jarr.put(rt.toJO(true)) ;
-		last_runtag = rt ;
-	}
+	out.print("no net found") ;
+	return ;
 }
 
-if(node==null)
+String title = net.getTitle() + "["+net.getName()+"]" ;
+String comp_ins_id = request.getParameter("comp_ins_id") ;
+if(comp_ins_id==null)
+	comp_ins_id = "" ;
+
+if(Convert.isNullOrEmpty(comp_ins_id))
 {
 	response.sendRedirect("tn_null.jsp") ;
 	return;
 }
 
-String prjn = request.getParameter("prjn") ;
-if(prjn==null)
+ECPCompIns comp_ins = null ;
+JSONArray tags_list_jarr = new JSONArray();;
+if(Convert.isNotNullEmpty(comp_ins_id))
 {
-	prjn = "" ;
-	if(last_runtag!=null)
+	comp_ins = net.getCompInsById(comp_ins_id) ;
+	if(comp_ins==null)
 	{
-		UAPrj lastprj = last_runtag.getPrj() ;
-		if(lastprj!=null)
-			prjn = lastprj.getName() ;
+		out.print("no comp instance node found") ;
+		return ;
+	}
+	title = title + " - "+comp_ins.getTitle() ;
+	List<UATag> uatags  = comp_ins.listUATags() ;
+	if(uatags!=null)
+	{
+		for(UATag t:uatags)
+		{
+			tags_list_jarr.put(t.toListJO()) ;
+		}
 	}
 }
+
 String search_txt = request.getParameter("search_txt") ;
 if(search_txt==null)
 	search_txt = "" ;
@@ -86,13 +79,13 @@ button {border:1px solid #ccc;}
 </head>
 <body style="overflow: hidden;">
 <div class="toolbar" style="width:100%;height:30px;line-height:30px;border:1px solid #ccc;text-align: center;">
-	<wbt:g>node</wbt:g>:[<%=title %>] Tags<button id="btn_set_tags" style="width:30px;height:99%;font-size:20px;color:#ccc;float:right;margin-right:5px;" title="set tags to node" onclick="set_tags_to_node()"><i class="fa-solid fa-angles-right"></i></button>
+	<wbt:g></wbt:g>:[<%=title %>] Tags<button id="btn_set_tags" style="width:30px;height:99%;font-size:20px;color:#ccc;float:right;margin-right:5px;" title="set tags to node" onclick="set_tags_to_node()"><i class="fa-solid fa-angles-right"></i></button>
 </div>
 <table id="tags_list" lay-filter="tags_list"  lay-size="sm" lay-even="true" class="layui-table" style="position: absolute;top:20px;width:100%;height:220px;">
 </table>
 
 <div style="border:0px solid red;position: absolute;top:235px;bottom:0px;width:100%;overflow: hidden;">
-<iframe id="tags_if" src="../util/tags_selector.jsp?multi=true&prjn=<%=prjn %>&search_txt=<%=search_txt %>" style="border:0px;width:100%;height:100%;"></iframe>
+<iframe id="tags_if" src="./tags_selector.jsp?multi=true&prjn=&search_txt=<%=search_txt %>" style="border:0px;width:100%;height:100%;"></iframe>
 </div>
 </body>
 <script type="text/html" id="tag_toolbar">
@@ -101,10 +94,10 @@ button {border:1px solid #ccc;}
   </div>
 </script>
 <script type="text/javascript">
-var treeid= "<%=treeid%>";
-var tree_nid = "<%=tree_nid%>" ;
+var net_uid= "<%=net_uid%>";
+var comp_ins_id = "<%=comp_ins_id%>" ;
 var b_dirty = false;
-var tags_list = <%=jarr%>;
+var tags_list = <%=tags_list_jarr%>;
 var form;
 var table;
 layui.use(['form','table'], function(){
@@ -153,15 +146,15 @@ function render_tb()
 		  }
 		  else if(lay_evt === 'edit')
 		  {
-			  edit_runblk(data) ;
+			  //edit_runblk(data) ;
 		  }
 		  else if(lay_evt === 'up')
 		  {
-			  updown_runblk(data,true) ;
+			  //updown_runblk(data,true) ;
 		  }
 		  else if(lay_evt === 'down')
 		  {
-			  updown_runblk(data,false) ;
+			  //updown_runblk(data,false) ;
 		  }
 		});
 	  table.on('row(tags_list)', function(obj)
@@ -236,17 +229,23 @@ function set_tags_to_node()
 		return;
 	let tags = tags_list;
 	dlg.loading(true);
-	send_ajax("../dt_tree_ajax.jsp",{op:'set_node_tags',treeid:treeid,tree_nid:tree_nid,jarr:JSON.stringify(tags)},(bsucc,ret)=>{
+	//console.log(tags);
+	let tagps = [];
+	for(let t of tags)
+		tagps.push(t.tagp) ;
+	send_ajax("../ecp_comp_ins_ajax.jsp",{op:'set_comp_ins_tags',net_uid:net_uid,comp_ins_id:comp_ins_id,jarr:JSON.stringify(tagps)},(bsucc,ret)=>{
 		dlg.loading(false);
-		if(!bsucc || ret!='succ')
+		if(!bsucc || ret.indexOf('succ=')!=0)
 		{
 			dlg.msg(ret);return;
 		}
+		
 		$("#btn_set_tags").css("background-color","") ;
-		parent.reload_tree();
+		let nn = parseInt(ret.substring(5)) ;
+		if(parent && parent.set_cur_comp_ins_pos_txt)
+			parent.set_cur_comp_ins_pos_txt("tags_num",""+nn) ;
 		b_dirty = false;
 	})
-	
 }
 
 function on_tag_set_to_node(tg)

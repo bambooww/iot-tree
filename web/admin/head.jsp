@@ -16,6 +16,8 @@ String ver = Config.getVersion() ;
 				boolean cm = "true".equals(request.getParameter("cm"));
 				boolean sel_menu = "true".equals(request.getParameter("sel_menu")) ;
 				boolean echarts = "true".equals(request.getParameter("echarts"));
+%><link href="/admin/inc/favicon.ico?v=0" rel="shortcut icon" type="image/x-icon">
+<%
 	if(bsimple)
 	{
 %>

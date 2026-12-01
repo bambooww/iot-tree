@@ -1098,7 +1098,7 @@ function up_to_prj()
 		}
 		eval("ref_list="+ret) ;
 		dlg.open("../util/dlg_sel_in_list.jsp?opener_list_id=ref_list",
-				{title:"Select Project",w:'500px',h:'400px'},
+				{title:"Select Project",w:'500px',h:'400px',input:{}},
 				['Ok','Cancel'],
 				[
 					function(dlgw)
@@ -1113,7 +1113,6 @@ function up_to_prj()
 					}
 				]);
 	});
-	
 }
 
 function up_to_devdef()

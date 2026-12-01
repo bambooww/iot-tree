@@ -111,10 +111,25 @@ public class ECPCompLibDir extends ECPCompLib
 			f.delete();
 			return ;
 		}
-		
 		Convert.writeFileJO(f, jo);
 	}
 
+	@Override
+	protected JSONObject loadExtByCompId(String comp_id) throws Exception
+	{
+		File f = new File(dir,"c_"+comp_id+".ext.json") ;
+		return Convert.readFileJO(f);
+	}
 	
-	
+	@Override
+	protected void saveExtByCompId(String comp_id,JSONObject jo) throws Exception
+	{
+		File f = new File(dir,"c_"+comp_id+".ext.json") ;
+		if(jo==null)
+		{
+			f.delete();
+			return ;
+		}
+		Convert.writeFileJO(f, jo);
+	}
 }

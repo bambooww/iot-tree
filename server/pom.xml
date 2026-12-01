@@ -355,8 +355,8 @@
                 				</zip>
                 				-->
                 				<delete file="../_output/lib/iottree-ext-opcda.jar" />
-<!--
-			                    <zip destfile="../_output/iot-tree-${project.version}.zip" >
+                				
+                				<zip destfile="../_output/iot-tree-${project.version}.zip" >
 					                  <fileset dir="../_output/">
 					                    <exclude name="jre_x86/"/>
 					                    <exclude name="jre/"/>
@@ -365,6 +365,8 @@
 					                    <exclude name="iot-tree-${project.version}-winjre_x86.zip"/>
 					                  </fileset>
                 				</zip>
+<!--
+			                    
                 				
 			                    <zip destfile="../_output/iot-tree-${project.version}-winjre.zip" >
 					                  <fileset dir="../_output/">

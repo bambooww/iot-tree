@@ -1,11 +1,20 @@
 package org.iottree.core.ecp;
 
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 
 import org.iottree.core.util.Convert;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+/**
+ * node template
+ * 
+ * @author jason.zhu
+ *
+ */
 public class ECPComp extends ECPNode
 {
 	public static class Head implements Comparable<Head>
@@ -90,23 +99,33 @@ public class ECPComp extends ECPNode
 	
 	int id_cc = 0 ;
 	
+
+//	protected String init_js = null ;
+//	
+//	protected String loop_js = null ;
+//	
+//	protected String end_js = null ;
+	
+	// -- in ext
+	
+	private ArrayList<ECPCompModel> models = null ;
+	
+	private LinkedHashMap<String,ECPProp> comp_name2prop = null;//new LinkedHashMap<>() ;
+	
+	private LinkedHashMap<String,ECPEvent> comp_name2evt = null ;
+	
 	public ECPComp(ECPCompLib owner,String id)
 	{
 		super(null, id, null);
 		
 		//this.setTitle(title) ;
 		this.owner = owner ;
-		
 	}
 	
-	ECPComp(ECPCompLib owner,String id,ECPNode node)
-	{
-		super(null, id,node);
-		
-		//this.setTitle(title) ;
-		this.owner = owner ;
-		
-	}
+//	protected ECPComp(ECPNet net,String id)
+//	{//for override class - ECPCompIns
+//		super(net,id,null);
+//	}
 	
 	public Head getHead()
 	{
@@ -134,11 +153,195 @@ public class ECPComp extends ECPNode
 	{
 		return TP;
 	}
+	
+	
+	
+	/**
+	 * list all models related to this comp
+	 * @return
+	 */
+	public List<ECPCompModel> listModels()
+	{
+		if(models!=null)
+			return this.models ;
+		
+		try
+		{
+			this.loadCompExt();
+		}
+		catch ( Exception e)
+		{
+			e.printStackTrace();
+		}
+		return this.models ;
+	}
+	
+	public ECPCompModel getModelById(String model_id)
+	{
+		List<ECPCompModel> ms = this.listModels() ;
+		if(ms==null)
+			return null ;
+		for(ECPCompModel m:ms)
+			if(m.id.equals(model_id))
+				return m ;
+		return null ;
+	}
+	
+	// call by mgr page
+	public ECPCompModel setModelByJO(String model_id,JSONObject jo,StringBuilder failedr) throws Exception
+	{
+		ECPCompModel cm = null ;
+		List<ECPCompModel> ms = listModels() ;
+		if(Convert.isNotNullEmpty(model_id))
+		{
+			cm = this.getModelById(model_id) ;
+			if(cm==null)
+			{
+				failedr.append("no model found with id="+model_id) ;
+				return null ;
+			}
+			
+			if(jo==null)
+			{
+				ms.remove(cm) ;
+				this.saveCompExt() ;
+				return cm ;
+			}
+			cm.fromJO(jo) ;
+			this.saveCompExt() ;
+			return cm ;
+		}
+		
+		cm = ECPCompModel.createFromJO(this, jo, failedr) ;
+		if(cm==null)
+			throw new Exception(failedr.toString()) ;
+		ms.add(cm) ;
+		this.saveCompExt() ;
+		return cm ;
+	}
+	
+
+	public LinkedHashMap<String,ECPProp> listCompPropsMap()
+	{
+		if(this.comp_name2prop!=null)
+			return this.comp_name2prop ;
+		
+		try
+		{
+			this.loadCompExt();
+		}
+		catch ( Exception e)
+		{
+			e.printStackTrace();
+		}
+		return this.comp_name2prop ;
+	}
+	
+	public ECPProp getCompPropByName(String prop_n)
+	{
+		LinkedHashMap<String,ECPProp> ms = this.listCompPropsMap() ;
+		if(ms==null)
+			return null ;
+		return ms.get(prop_n) ;
+	}
+	
+	public ECPProp setCompPropByJO(String prop_n,JSONObject jo,StringBuilder failedr) throws Exception
+	{
+		ECPProp p = null ;
+		LinkedHashMap<String,ECPProp> n2p = listCompPropsMap() ;
+		if(Convert.isNotNullEmpty(prop_n))
+		{
+			p = this.getCompPropByName(prop_n) ;
+			if(p==null)
+			{
+				failedr.append("no prop found with name="+prop_n) ;
+				return null ;
+			}
+			
+			if(jo==null)
+			{
+				n2p.remove(prop_n) ;
+				this.saveCompExt() ;
+				return p ;
+			}
+			p.fromJO(jo) ;
+			this.saveCompExt() ;
+			return p ;
+		}
+		
+		p = ECPProp.createFromJO(jo, failedr) ;
+		if(p==null)
+			throw new Exception(failedr.toString()) ;
+		n2p.put(p.name,p) ;
+		this.saveCompExt() ;
+		return p ;
+	}
+	
+	public LinkedHashMap<String,ECPEvent> listCompEventsMap()
+	{
+		if(this.comp_name2evt!=null)
+			return this.comp_name2evt ;
+		
+		try
+		{
+			this.loadCompExt();
+		}
+		catch ( Exception e)
+		{
+			e.printStackTrace();
+		}
+		return this.comp_name2evt ;
+	}
+	
+	public ECPEvent getCompEventByName(String evt_n)
+	{
+		LinkedHashMap<String,ECPEvent> ms = this.listCompEventsMap() ;
+		if(ms==null)
+			return null ;
+		return ms.get(evt_n) ;
+	}
+	
+	public ECPEvent setCompEventByJO(String evt_n,JSONObject jo,StringBuilder failedr) throws Exception
+	{
+		ECPEvent p = null ;
+		LinkedHashMap<String,ECPEvent> n2e = listCompEventsMap() ;
+		if(Convert.isNotNullEmpty(evt_n))
+		{
+			p = this.getCompEventByName(evt_n) ;
+			if(p==null)
+			{
+				failedr.append("no prop found with name="+evt_n) ;
+				return null ;
+			}
+			
+			if(jo==null)
+			{
+				n2e.remove(evt_n) ;
+				this.saveCompExt() ;
+				return p ;
+			}
+			p.fromJO(jo) ;
+			this.saveCompExt() ;
+			return p ;
+		}
+		
+		p = ECPEvent.createFromJO(jo, failedr) ;
+		if(p==null)
+			throw new Exception(failedr.toString()) ;
+		n2e.put(p.name,p) ;
+		this.saveCompExt() ;
+		return p ;
+	} 
 
 	public JSONObject toJO()
 	{
 		JSONObject ret = super.toJO() ;
 		ret.put("id_cc", this.id_cc) ;
+//		ret.putOpt("init_js", this.init_js);
+//		ret.putOpt("loop_js", this.loop_js);
+//		ret.putOpt("end_js", this.end_js);
+		
+		
 		return ret ;
 	}
 	
@@ -154,10 +357,105 @@ public class ECPComp extends ECPNode
 	{
 		super.updateStructByJO(jo);
 		this.id_cc = jo.optInt("id_cc",0) ;
+//		this.init_js = jo.optString("init_js","");
+//		this.loop_js = jo.optString("loop_js","");
+//		this.end_js = jo.optString("end_js","");
+		
+		
 	}
 	
 	public void save() throws Exception
 	{
 		this.owner.saveComp(this);
+	}
+	
+	/**
+	 * models + props
+	 * 
+	 * @throws Exception
+	 */
+	public synchronized void saveCompExt() throws Exception
+	{
+		JSONObject ext_jo = new JSONObject() ;
+		List<ECPCompModel> ms = listModels() ;
+		JSONArray jarr = new JSONArray() ;
+		if(ms!=null)
+		{
+			for(ECPCompModel m:ms)
+			{
+				jarr.put(m.toJO()) ;
+			}
+			ext_jo.put("models",jarr) ;
+		}
+		
+		JSONArray prop_jarr = new JSONArray() ;
+		ext_jo.put("comp_props", prop_jarr) ;
+		for(ECPProp p:this.comp_name2prop.values())
+			prop_jarr.put(p.toJO()) ;
+		
+		JSONArray evt_jarr = new JSONArray() ;
+		ext_jo.put("comp_evts", evt_jarr) ;
+		for(ECPEvent p:this.comp_name2evt.values())
+			evt_jarr.put(p.toJO()) ;
+		
+		this.owner.saveExtByCompId(this.getId(), ext_jo);
+	}
+	
+	private synchronized void loadCompExt() throws Exception
+	{
+		JSONObject ext_jo = this.owner.loadExtByCompId(this.getId());
+		if(ext_jo==null)
+			ext_jo = new JSONObject() ;
+		
+		ArrayList<ECPCompModel> ms = new ArrayList<>() ;
+		JSONArray jarr = ext_jo.optJSONArray("models") ;
+		if(jarr!=null)
+		{
+			int n = jarr.length() ;
+			for(int i = 0 ; i < n ; i ++)
+			{
+				JSONObject tmpjo = jarr.getJSONObject(i) ;
+				ECPCompModel cp = ECPCompModel.fromJO(this, tmpjo) ;
+				if(cp==null)
+					continue ;
+				ms.add(cp) ;
+			}
+		}
+		this.models = ms ;
+		
+		JSONArray prop_jarr = ext_jo.optJSONArray("comp_props") ;
+		LinkedHashMap<String,ECPProp> n2p = new LinkedHashMap<>() ;
+		if(prop_jarr!=null)
+		{
+			int n = prop_jarr.length() ;
+			for(int i = 0 ; i < n ; i ++)
+			{
+				JSONObject tmpjo = prop_jarr.getJSONObject(i) ;
+				StringBuilder failedr = new StringBuilder() ;
+				ECPProp p = ECPProp.createFromJO(tmpjo,failedr) ;
+				if(p==null)
+					continue ;
+				n2p.put(p.name,p) ;
+			}
+		}
+		this.comp_name2prop = n2p;
+		
+		
+		JSONArray evt_jarr = ext_jo.optJSONArray("comp_evts") ;
+		LinkedHashMap<String,ECPEvent> n2e = new LinkedHashMap<>() ;
+		if(evt_jarr!=null)
+		{
+			int n = evt_jarr.length() ;
+			for(int i = 0 ; i < n ; i ++)
+			{
+				JSONObject tmpjo = evt_jarr.getJSONObject(i) ;
+				StringBuilder failedr = new StringBuilder() ;
+				ECPEvent p = ECPEvent.createFromJO(tmpjo,failedr) ;
+				if(p==null)
+					continue ;
+				n2e.put(p.name,p) ;
+			}
+		}
+		this.comp_name2evt = n2e;
 	}
 }

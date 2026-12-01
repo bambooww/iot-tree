@@ -60,83 +60,85 @@ JSONObject tmpjo = null ;
 StringBuilder failedr = new StringBuilder() ;
 try
 {
-switch(op)
-{
-case "add_complib":
-case "edit_complib":
-	if(!Convert.checkReqEmpty(request, out,"title"))
-		return ;
-
-		if(Convert.isNullOrEmpty(libid))
-		{
-			ECPCompLib plib = ECPCompManager.getInstance().addLibDir(title, desc);
-			libid =  plib.getLibId();
-		}
-		else
-		{
-			complib.setLibBasic(title,desc) ;
-		}
-		out.print("succ="+libid) ;
-	
-	break;
-case "del_complib":
-	if(!Convert.checkReqEmpty(request, out,"libid"))
-		return ;
-	if(ECPCompManager.getInstance().delLib(libid))
-		out.print("succ") ;
-	else
-		out.print("del partlib failed") ;
-	break ;
-case "comp_list_by_libid":
-	if(!Convert.checkReqEmpty(request, out,"libid"))
-		return ;
-	JSONArray hd_jarr = new JSONArray() ;
-	for(ECPComp.Head hd:complib.listCompHeads().values())
+	switch(op)
 	{
-		hd_jarr.put(hd.toJO()) ;
+	case "add_complib":
+	case "edit_complib":
+		if(!Convert.checkReqEmpty(request, out,"title"))
+			return ;
+	
+			if(Convert.isNullOrEmpty(libid))
+			{
+				ECPCompLib plib = ECPCompManager.getInstance().addLibDir(title, desc);
+				libid =  plib.getLibId();
+			}
+			else
+			{
+				complib.setLibBasic(title,desc) ;
+			}
+			out.print("succ="+libid) ;
+		
+		break;
+	case "del_complib":
+		if(!Convert.checkReqEmpty(request, out,"libid"))
+			return ;
+		if(ECPCompManager.getInstance().delLib(libid))
+			out.print("succ") ;
+		else
+			out.print("del partlib failed") ;
+		break ;
+	case "comp_list_by_libid":
+		if(!Convert.checkReqEmpty(request, out,"libid"))
+			return ;
+		JSONArray hd_jarr = new JSONArray() ;
+		for(ECPComp.Head hd:complib.listCompHeads().values())
+		{
+			hd_jarr.put(hd.toJO()) ;
+		}
+		hd_jarr.write(out) ;
+		return ;
+	case "comp_add_by_node":
+		if(!Convert.checkReqEmpty(request, out,"libid","title","jstr"))
+			return;
+		comp = complib.addNewCompByNodeJO(title, desc, input_jo);
+		if(comp==null)
+			out.print("add failed") ;
+		else
+			out.print("succ="+comp.getId()) ;
+		return ;
+	case "comp_new":
+		if(!Convert.checkReqEmpty(request, out,"libid","title"))
+			return;
+		comp = complib.addNewComp(title, desc);
+		if(comp==null)
+			out.print("add failed") ;
+		else
+			out.print("succ="+comp.getId()) ;
+		return ;
+	case "edit_comp":
+		if(!Convert.checkReqEmpty(request, out,"libid","compid","title"))
+			return ;
+		comp.setBasic( title, desc);
+		comp.save();
+		out.print("succ="+comp_id) ;
+		return ;
+	case "comp_load_by_uid":
+		if(!Convert.checkReqEmpty(request, out,"comp_uid"))
+			return ;
+		comp.toJO().write(out) ;
+		return ;
+	case "comp_save_by_uid":
+		if(!Convert.checkReqEmpty(request, out,"comp_uid","jstr"))
+			return ;
+		comp.updateStructByJO(input_jo) ;
+		comp.save();
+		out.print("succ") ;
+		return ;
 	}
-	hd_jarr.write(out) ;
-	return ;
-case "comp_add_by_node":
-	if(!Convert.checkReqEmpty(request, out,"libid","title","jstr"))
-		return;
-	comp = complib.addNewCompByNodeJO(title, desc, input_jo);
-	if(comp==null)
-		out.print("add failed") ;
-	else
-		out.print("succ="+comp.getId()) ;
-	return ;
-case "comp_new":
-	if(!Convert.checkReqEmpty(request, out,"libid","title"))
-		return;
-	comp = complib.addNewComp(title, desc);
-	if(comp==null)
-		out.print("add failed") ;
-	else
-		out.print("succ="+comp.getId()) ;
-	return ;
-case "edit_comp":
-	if(!Convert.checkReqEmpty(request, out,"libid","compid","title"))
-		return ;
-	comp.setBasic( title, desc);
-	comp.save();
-	out.print("succ="+comp_id) ;
-	return ;
-case "comp_load_by_uid":
-	if(!Convert.checkReqEmpty(request, out,"comp_uid"))
-		return ;
-	comp.toJO().write(out) ;
-	return ;
-case "comp_save_by_uid":
-	if(!Convert.checkReqEmpty(request, out,"comp_uid","jstr"))
-		return ;
-	comp.updateStructByJO(input_jo) ;
-	out.print("succ") ;
-	return ;
-}
 }
 catch(Exception ee)
 {
+	ee.printStackTrace();
 	out.print(ee.getMessage());
 }
 %>

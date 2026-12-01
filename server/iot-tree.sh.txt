@@ -15,7 +15,7 @@ export IOTTREE_HOME="`dirname "$0"`"
 #JAVA_HOME=C:/jdk8
 
 
-CLASSPATH=${IOTTREE_HOME}/tomcat/bin/bootstrap.jar:${IOTTREE_HOME}/tomcat/bin/tomcat-juli.jar
+CLASSPATH=
 for f in ${IOTTREE_HOME}/lib/*.jar;
 do
   CLASSPATH=${CLASSPATH}":"$f

@@ -9,14 +9,14 @@
 	org.iottree.core.comp.*,
 	org.iottree.core.ecp.*
 	"%><%@ taglib uri="wb_tag" prefix="wbt"%><%
-	if(!Convert.checkReqEmpty(request, out, "mgr_id"))
+	if(!Convert.checkReqEmpty(request, out, "container_uid"))
 		return ;
-	String mgr_id = request.getParameter("mgr_id");
+	String container_uid = request.getParameter("container_uid");
 	//String prjid = request.getParameter("prjid");
-	ECPManager mnm= ECPManager.getInstanceByMgrId(mgr_id);
+	ECPManager mnm= ECPManager.getInstanceByContainerUID(container_uid);
 if(mnm==null)
 {
-	out.print("no ECPManager with prj_id="+mgr_id) ;
+	out.print("no ECPManager with container uid="+container_uid) ;
 	return ;
 }
 	

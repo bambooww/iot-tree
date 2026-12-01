@@ -16,20 +16,20 @@ import org.json.JSONObject;
  */
 public abstract class ECPNode extends ECPBase //extends ECPJtSet
 {
-	static ECPNode createByTp(ECPNet net,String tp,String id)
-	{
-		if(Convert.isNullOrEmpty(tp)||Convert.isNullOrEmpty(id))
-			return null ;
-		switch(tp)
-		{
-		case ECPCompIns.TP:
-		case "unit":
-			return new ECPCompIns(net,id) ;
-//		case ECPComp.TP:
-//			return new ECPComp(net,id) ;
-		}
-		return null ;
-	}
+//	static ECPNode createByTp(ECPNet net,String tp,String id)
+//	{
+//		if(Convert.isNullOrEmpty(tp)||Convert.isNullOrEmpty(id))
+//			return null ;
+//		switch(tp)
+//		{
+//		case ECPCompIns.TP:
+//		case "unit":
+//			return new ECPCompIns(net,id) ;
+////		case ECPComp.TP:
+////			return new ECPComp(net,id) ;
+//		}
+//		return null ;
+//	}
 	
 	ECPNet net;
 	
@@ -45,10 +45,10 @@ public abstract class ECPNode extends ECPBase //extends ECPJtSet
 	
 	private ArrayList<ECPInOut> inouts = new ArrayList<>() ;
 	
-	private ArrayList<ECPPlugin> plugins = new ArrayList<>() ;
+	private ArrayList<ECPPropsPlugin> plugins = new ArrayList<>() ;
 	
 	// for client show only,not server using
-	private JSONArray inner_drawitems = null;
+	private JSONArray hmicomps = null;
 	
 	public ECPNode(ECPNet net,String id,ECPNode cp_nd)
 	{
@@ -136,6 +136,15 @@ public abstract class ECPNode extends ECPBase //extends ECPJtSet
 		return null ;
 	}
 	
+	public ECPInOut getInOutByName(String n)
+	{
+		for(ECPInOut jt:this.inouts)
+		{
+			if(n.equals(jt.getName()))
+				return jt ;
+		}
+		return null ;
+	}
 
 	public ECPInOut removeInOut(String id)
 	{
@@ -147,14 +156,14 @@ public abstract class ECPNode extends ECPBase //extends ECPJtSet
 		return null ;
 	}
 	
-	public List<ECPPlugin> getPlugins()
+	public List<ECPPropsPlugin> getPlugins()
 	{
 		return this.plugins ;
 	}
 	
-	public ECPPlugin getPluginById(String id)
+	public ECPPropsPlugin getPluginById(String id)
 	{
-		for(ECPPlugin jt:this.plugins)
+		for(ECPPropsPlugin jt:this.plugins)
 		{
 			if(id.equals(jt.getId()))
 				return jt ;
@@ -162,9 +171,9 @@ public abstract class ECPNode extends ECPBase //extends ECPJtSet
 		return null ;
 	}
 	
-	public ECPPlugin removePlugin(String id)
+	public ECPPropsPlugin removePlugin(String id)
 	{
-		ECPPlugin io = getPluginById(id) ;
+		ECPPropsPlugin io = getPluginById(id) ;
 		if(io==null)
 			return null ;
 		if(this.plugins.remove(io))
@@ -194,10 +203,10 @@ public abstract class ECPNode extends ECPBase //extends ECPJtSet
 		
 		JSONArray plugins_jarr = new JSONArray() ;
 		ret.put("plugins", plugins_jarr) ;
-		for(ECPPlugin io:this.plugins)
+		for(ECPPropsPlugin io:this.plugins)
 			plugins_jarr.put(io.toJO()) ;
 		
-		ret.putOpt("inner_dis", inner_drawitems) ;
+		ret.putOpt("hmicomps", hmicomps) ;
 		return ret ;
 	}
 	
@@ -218,6 +227,15 @@ public abstract class ECPNode extends ECPBase //extends ECPJtSet
 		this.h = jo.optFloat("h",100);
 		this.bEnable = jo.optBoolean("en",true) ;
 		
+		
+		
+		
+		updateByTemp(jo) ;
+		//System.out.println(this.hmicomps) ;
+	}
+	
+	void updateByTemp(JSONObject jo)
+	{// for comp ins using
 		JSONArray inout_jarr = jo.optJSONArray("inouts") ;
 		ArrayList<ECPInOut> ios = new ArrayList<>() ;
 		if(inout_jarr!=null)
@@ -236,24 +254,24 @@ public abstract class ECPNode extends ECPBase //extends ECPJtSet
 		}
 		this.inouts = ios ;
 		
-		JSONArray plugin_jarr = jo.optJSONArray("plugins") ;
-		ArrayList<ECPPlugin> pgs = new ArrayList<>() ;
-		if(plugin_jarr!=null)
-		{
-			int n = plugin_jarr.length() ;
-			for(int i = 0 ; i < n ; i ++)
-			{
-				JSONObject tmpjo = plugin_jarr.getJSONObject(i);
-				String tmpid = tmpjo.optString("id") ;
-				if(Convert.isNullOrEmpty(tmpid))
-					continue ;
-				ECPPlugin io = new ECPPlugin(this,tmpid) ;
-				if(io.fromJO(tmpjo))
-					pgs.add(io) ;
-			}
-		}
-		this.plugins = pgs ;
+//		JSONArray plugin_jarr = jo.optJSONArray("plugins") ;
+//		ArrayList<ECPPropsPlugin> pgs = new ArrayList<>() ;
+//		if(plugin_jarr!=null)
+//		{
+//			int n = plugin_jarr.length() ;
+//			for(int i = 0 ; i < n ; i ++)
+//			{
+//				JSONObject tmpjo = plugin_jarr.getJSONObject(i);
+//				String tmpid = tmpjo.optString("id") ;
+//				if(Convert.isNullOrEmpty(tmpid))
+//					continue ;
+//				ECPPropsPlugin io = new ECPPropsPlugin(this,tmpid) ;
+//				if(io.fromJO(tmpjo))
+//					pgs.add(io) ;
+//			}
+//		}
+//		this.plugins = pgs ;
 		
-		this.inner_drawitems = jo.optJSONArray("inner_dis") ;
+		this.hmicomps = jo.optJSONArray("hmicomps") ;
 	}
 }

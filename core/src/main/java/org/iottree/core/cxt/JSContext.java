@@ -22,8 +22,6 @@ import org.iottree.core.util.js.GUtil;
 
 public class JSContext
 {
-	
-	
 	public static  Debug debug = new Debug() ;
 	
 	public static GSys sys = new GSys() ;

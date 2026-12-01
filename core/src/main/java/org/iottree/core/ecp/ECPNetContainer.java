@@ -18,15 +18,8 @@ public abstract class ECPNetContainer
 		return this.getContainerTp()+"-"+this.getContainerId() ;
 	}
 	
-	public abstract void saveNet(ECPNet mnn) throws Exception ;
+//	public abstract void saveNet(ECPNet mnn) throws Exception ;
+//	
+//	public abstract ECPNet delNet(String net_id) throws Exception ;
 	
-	public abstract ECPNet delNet(String net_id) throws Exception ;
-	
-//	public abstract ECPNet createNewNet(String name,String title,String desc,boolean benable) throws Exception;
-//	
-//	public abstract ECPNet updateNet(String id,JSONObject jo)  throws Exception;
-//	
-//	public abstract ECPNet updateNet(String id,String name,String title,String desc,boolean benable) throws Exception;
-//	
-//	public abstract ECPNet delNet(String id) throws Exception ;
 }

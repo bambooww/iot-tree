@@ -319,12 +319,12 @@ public class UAManager implements IMNContProvider,IDirBase
 			//System.out.println(" err xmldata null") ;
 			return null ;
 		}
-		String id_o = tmpxd.getParamValueStr("id") ;
-		if(Convert.isNullOrEmpty(id_o) || !id_o.equals(id))
-		{
-			//System.out.println(" err id is null or not match") ;
-			return null ;
-		}
+//		String id_o = tmpxd.getParamValueStr("id") ;
+//		if(Convert.isNullOrEmpty(id_o) || !id_o.equals(id))
+//		{
+//			//System.out.println(" err id is null or not match") ;
+//			return null ;
+//		}
 		UAPrj r = new UAPrj() ;
 		boolean bres = DataTranserXml.injectXmDataToObj(r, tmpxd);
 		if(!bres)
@@ -332,6 +332,7 @@ public class UAManager implements IMNContProvider,IDirBase
 			//System.out.println(" err inject to obj failed") ;
 			return null ;
 		}
+		r.id = id ;
 		//System.out.println(" ok") ;
 		return r ;
 	}

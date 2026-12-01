@@ -57,20 +57,24 @@ public class ECPManager extends ECPNetContainer
 		return getInstance("prj",prj.getId(),dirb) ;
 	}
 	
+	private static ECPManager ua_mgr_ins = null ;
+	
 	public static ECPManager getInstanceUA()
 	{
+		if(ua_mgr_ins!=null)
+			return ua_mgr_ins;
 		UAManager uam = UAManager.getInstance() ;
 		File dirf = uam.getDirBaseFile() ;
-		return getInstance("ua","_",dirf) ; // 
+		return ua_mgr_ins = getInstance("ua","_",dirf) ; // 
 	}
 	
-	public static ECPManager getInstanceByMgrId(String mgr_id)
+	public static ECPManager getInstanceByContainerUID(String container_uid)
 	{
-		String did = UAManager.getInstance().getDirBaseId() ;
-		if(mgr_id.equals(did))
+		if("ua-_".equals(container_uid))
 			return getInstanceUA() ;
-		
-		return getInstanceByPrjId(mgr_id) ;
+		if(container_uid.startsWith("prj-"))
+			return getInstanceByPrjId(container_uid.substring(4)) ;
+		return null ;
 	}
 	
 	public static ECPNet getNetByUID(String uid)
@@ -171,7 +175,7 @@ public class ECPManager extends ECPNetContainer
 				if(!f.isFile()) return false;
 				
 				String fn = f.getName() ;
-				return fn.startsWith("ecp_") && fn.endsWith(".json") ;
+				return fn.startsWith("ecp_") && fn.endsWith(".net.json") ;
 			}};
 		ArrayList<ECPNet> rets = new ArrayList<>() ;
 		
@@ -181,7 +185,7 @@ public class ECPManager extends ECPNetContainer
 			for(File mnf:dir.listFiles(ff))
 			{
 				String fn = mnf.getName() ;
-				String id = fn.substring(4,fn.length()-5) ;
+				String id = fn.substring(4,fn.length()-9) ;
 				ECPNet mnn = loadNet(mnf,id) ;
 				if(mnn==null)
 				{
@@ -206,6 +210,12 @@ public class ECPManager extends ECPNetContainer
 		{
 			return null ;
 		}
+		
+		//load ext
+		f = calNetFile(id,"ext") ;
+		jo = Convert.readFileJO(f) ;
+		if(jo==null) jo = new JSONObject() ;
+		ret.injectExtJO(jo);
 		return ret ;
 	}
 	
@@ -215,20 +225,27 @@ public class ECPManager extends ECPNetContainer
 	}
 	
 	
-	File calNetFile(String id)
+	File calNetFile(String id,String suf)
 	{
+		if(Convert.isNullOrEmpty(suf))
+			suf = "net" ;
 		File dir = calNetDir() ;
-		return new File(dir,"ecp_"+id+".json") ;
+		return new File(dir,"ecp_"+id+"."+suf+".json") ;
 	}
 	
-	@Override
 	public void saveNet(ECPNet mnn) throws IOException
 	{
-		File f = calNetFile(mnn.getId()) ;
+		File f = calNetFile(mnn.getId(),null) ;
 		JSONObject jo = mnn.toJO() ;
 		Convert.writeFileTxt(f, jo.toString());
 	}
 	
+	public void saveNetExt(ECPNet mnn) throws IOException
+	{
+		File f = calNetFile(mnn.getId(),"ext") ;
+		JSONObject jo = mnn.extractExtJO() ;
+		Convert.writeFileTxt(f, jo.toString());
+	}
 	
 	public ECPNet getNetById(String id)
 	{
@@ -303,8 +320,12 @@ public class ECPManager extends ECPNetContainer
 		ECPNet rnn = this.getNetById(id) ;
 		if(rnn==null)
 			throw new Exception("no net found with id="+id) ;
-		File f = calNetFile(id) ;
-		f.delete();
+		File f = calNetFile(id,null) ;
+		if(f.delete())
+		{
+			f = calNetFile(id,"ext") ;
+			f.delete() ;
+		}
 		listNets().remove(rnn) ;
 		
 		clearCache();
@@ -366,5 +387,8 @@ public class ECPManager extends ECPNetContainer
 
 	
 
+	// -------- rt
+	
+	
 	
 }

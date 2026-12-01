@@ -2421,7 +2421,14 @@ public class UATag extends UANode implements IOCDyn //UANode UABox
 		return jo ;
 	}
 	
-	
+	public JSONObject toListJO()
+	{
+		JSONObject ret = new JSONObject() ;
+		ret.put("tagp", this.getNodePathCxt());
+		ret.put("tagt", this.getNodePathTitle());
+		ret.put("tagvt", this.getValTp().getStr()) ;
+		return ret ;
+	}
 
 	public JSONObject toSnapValJO()
 	{

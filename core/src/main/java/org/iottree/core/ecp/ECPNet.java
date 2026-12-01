@@ -1,9 +1,11 @@
 package org.iottree.core.ecp;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.Writer;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 
@@ -17,7 +19,8 @@ import org.json.JSONObject;
 
 public class ECPNet
 {
-	private ECPNetContainer belongTo ;
+	//private ECPNetContainer belongTo ;
+	private ECPManager belongTo ;
 	
 	String id ;
 	
@@ -35,7 +38,7 @@ public class ECPNet
 	
 	long updateDT = System.currentTimeMillis() ;
 	
-	LinkedHashMap<String,ECPNode> id2node = new LinkedHashMap<>() ;
+	LinkedHashMap<String,ECPCompIns> id2node = new LinkedHashMap<>() ;
 	
 	LinkedHashMap<String,ECPConn> id2conn = new LinkedHashMap<>() ;
 	
@@ -43,19 +46,43 @@ public class ECPNet
 	
 	//LinkedHashMap<String,ECPJoint> id2joint = new LinkedHashMap<>() ;
 	
-	
 	int id_cc = 0 ;
 	
-	public ECPNet(ECPNetContainer ecpm,String id)
+	// ext
+	
+	//private ECPNetTags netTags = null ;
+	
+	public ECPNet(ECPManager ecpm,String id)
 	{
 		this.belongTo = ecpm ;
 		this.id = id ;
 	}
 	
-	public ECPNetContainer getBelongTo()
+	public ECPManager getBelongTo()
 	{
 		return this.belongTo ;
 	}
+	
+//	public ECPNetTags getNetTags()
+//	{
+//		if(this.netTags!=null)
+//			return this.netTags ;
+//		
+//		synchronized(this)
+//		{
+//			if(this.netTags!=null)
+//				return this.netTags ;
+//			try
+//			{
+//				return this.netTags = this.belongTo.loadNetTags(this) ;
+//			}
+//			catch ( IOException e)
+//			{
+//				e.printStackTrace();
+//				return null ;
+//			}
+//		}
+//	}
 	
 	public ECPNet asBasic(String name,String title,String desc)
 	{
@@ -114,7 +141,7 @@ public class ECPNet
 		return new Date(this.updateDT) ;
 	}
 	
-	public LinkedHashMap<String,ECPNode> getId2Node()
+	public LinkedHashMap<String,ECPCompIns> getId2Node()
 	{
 		return this.id2node ;
 	}
@@ -124,9 +151,19 @@ public class ECPNet
 		return this.id2conn ;
 	}
 	
-	public ECPNode getNodeById(String id)
+	public ECPCompIns getNodeById(String id)
 	{
 		return this.id2node.get(id) ;
+	}
+	
+	public ECPCompIns getCompInsById(String id)
+	{
+		ECPNode n = this.getNodeById(id) ;
+		if(n==null)
+			return null ;
+		if(!(n instanceof ECPCompIns))
+			return null ;
+		return (ECPCompIns)n ;
 	}
 	
 	public ECPInOut getInOutByUID(String uid)
@@ -219,6 +256,26 @@ public class ECPNet
 		return this.id2conn.remove(id) ;
 	}
 	
+	/**
+	 * when comp changed ,call this funcion to make net related comp ins
+	 * 
+	 * @param comp
+	 * @return
+	 */
+	public int updateCompInsByComp(ECPComp comp)
+	{
+		int cc = 0 ;
+		for(ECPNode nd:this.id2node.values())
+		{
+			if(nd instanceof ECPCompIns)
+			{
+				ECPCompIns ins = (ECPCompIns)nd ;
+				if(ins.updateByComp(comp))
+					cc ++ ;
+			}
+		}
+		return cc ;
+	}
 	
 	public boolean renderOut(Writer out) throws IOException
 	{
@@ -242,6 +299,7 @@ public class ECPNet
 	{
 		JSONObject jo = new JSONObject() ;
 		jo.putOpt("id", this.id) ;
+		jo.putOpt("uid", this.getUID());
 		jo.putOpt("name", this.name) ;
 		jo.putOpt("title", this.title) ;
 		jo.putOpt("enable",this.bEnable) ;
@@ -291,15 +349,15 @@ public class ECPNet
 		
 		JSONArray jarr = jo.optJSONArray("nodes") ;
 		int n = jarr!=null?jarr.length():0;
-		LinkedHashMap<String,ECPNode> id2node = new LinkedHashMap<>() ;
+		LinkedHashMap<String,ECPCompIns> id2node = new LinkedHashMap<>() ;
 		for(int i = 0 ; i < n ; i ++)
 		{
 			JSONObject tmpjo = jarr.getJSONObject(i) ;
 			String id = tmpjo.optString("id") ;
 			String tp = tmpjo.optString("tp") ;
-			ECPNode u = ECPNode.createByTp(this,tp,id) ;
-			if(u==null)
-				continue ;
+			ECPCompIns u = new ECPCompIns(this,id) ;// ECPNode.createByTp(this,tp,id) ;
+			//if(u==null)
+			//	continue ;
 			if(!u.fromJO(tmpjo))
 				continue ;
 			id2node.put(u.getId(),u) ;
@@ -325,86 +383,102 @@ public class ECPNet
 		return true;
 	}
 
-//	public boolean updateStructByJO(JSONObject jo,StringBuilder failedr)
+	public JSONObject extractExtJO()
+	{
+		JSONObject ret = new JSONObject() ;
+		
+		JSONArray jarr = new JSONArray() ;
+		ret.put("nodes", jarr) ;
+		for(ECPCompIns u:id2node.values())
+		{
+			jarr.put(u.extractExtJO()) ;
+		}
+		
+		jarr = new JSONArray() ;
+		ret.put("conns", jarr) ;
+		for(ECPConn aa:id2conn.values())
+		{
+			jarr.put(aa.extractExtJO()) ;
+		}
+		return ret ;
+	}
+	
+	void injectExtJO(JSONObject jo)
+	{
+		JSONArray jarr = jo.optJSONArray("nodes") ;
+		HashMap<String,JSONObject> id2jo = new HashMap<>() ;
+		if(jarr!=null)
+		{
+			int n = jarr.length() ;
+			for(int i = 0 ; i < n ; i ++)
+			{
+				JSONObject tmpjo = jarr.getJSONObject(i) ;
+				String id = tmpjo.optString("id") ;
+				if(Convert.isNullOrEmpty(id))
+					continue ;
+				id2jo.put(id,tmpjo) ;
+			}
+		}
+		
+		for(ECPCompIns u:id2node.values())
+		{
+			JSONObject tmpjo = id2jo.get(u.getId()) ;
+			if(tmpjo==null) tmpjo = new JSONObject() ;
+			u.injectExtJO(tmpjo); //
+		}
+		
+		jarr = jo.optJSONArray("conns") ;
+		if(jarr!=null)
+		{
+			id2jo = new HashMap<>() ;
+			if(jarr!=null)
+			{
+				int n = jarr.length() ;
+				for(int i = 0 ; i < n ; i ++)
+				{
+					JSONObject tmpjo = jarr.getJSONObject(i) ;
+					String id = tmpjo.optString("id") ;
+					if(Convert.isNullOrEmpty(id))
+						continue ;
+					id2jo.put(id,tmpjo) ;
+				}
+			}
+		}
+		for(ECPConn cc:id2conn.values())
+		{
+			JSONObject tmpjo = id2jo.get(cc.getId()) ;
+			if(tmpjo==null) tmpjo = new JSONObject() ;
+			cc.injectExtJO(tmpjo);
+		}
+	}
+	
+//	void saveNetTags(ECPNetTags nettags) throws IOException
 //	{
-//		this.x = jo.optInt("x",0) ;
-//		this.y = jo.optInt("y",0) ;
+//		String netid = nettags.getNet().getId() ;
+//		File dir = this.calNetDir();
+//		File f = new File(dir,"ecp_"+netid+".tags.json") ;
+//		Convert.writeFileJO(f, nettags.toJO());
+//	}
+//
+//	ECPNetTags loadNetTags(ECPNet net) throws IOException
+//	{
+//		File dir = this.calNetDir();
+//		File f = new File(dir,"ecp_"+net.getId()+".tags.json") ;
 //		
-//		JSONArray jarr = jo.optJSONArray("nodes") ;
-//		int n = jarr!=null?jarr.length():0;
-//		for(int i = 0 ; i < n ; i ++)
-//		{
-//			JSONObject tmpjo = jarr.getJSONObject(i) ;
-//			String id = tmpjo.optString("id") ;
-//			if(Convert.isNullOrEmpty(id))
-//				continue ;
-//			ECPNode nd = id2node.get(id) ;
-//			if(nd==null)
-//			{
-//				String tp = tmpjo.optString("tp") ;
-//				ECPNode u = ECPNode.createByTp(this,tp,id) ;
-//				if(u==null)
-//					continue ;
-//				if(!u.fromJO(tmpjo))
-//					continue ;
-//				this.id2node.put(u.getId(),u) ;
-//			}
-//			else
-//			{
-//				nd.updateStructByJO(tmpjo) ;
-//			}
-//			
-//		}
-//		
-//		jarr = jo.optJSONArray("arrows") ;
-//		n = jarr!=null?jarr.length():0;
-//		for(int i = 0 ; i < n ; i ++)
-//		{
-//			JSONObject tmpjo = jarr.getJSONObject(i) ;
-//			String id = tmpjo.optString("id") ;
-//			if(Convert.isNullOrEmpty(id))
-//				continue ;
-//			ECPArrow old_ln = id2arrow.get(id) ;
-//			if(old_ln==null)
-//			{
-//				ECPArrow ln = new ECPArrow(this,id) ;
-//				if(!ln.fromJO(tmpjo))
-//					continue ;
-//				this.id2arrow.put(ln.getId(),ln) ;
-//			}
-//			else
-//			{
-//				old_ln.updateStructByJO(tmpjo);
-//			}
-//		}
-//		
-//		jarr = jo.optJSONArray("lines") ;
-//		n = jarr!=null?jarr.length():0;
-//		for(int i = 0 ; i < n ; i ++)
-//		{
-//			JSONObject tmpjo = jarr.getJSONObject(i) ;
-//			String id = tmpjo.optString("id") ;
-//			if(Convert.isNullOrEmpty(id))
-//				continue ;
-//			ECPLine old_ln = id2line.get(id) ;
-//			if(old_ln==null)
-//			{
-//				ECPLine ln = new ECPLine(this,id) ;
-//				if(!ln.fromJO(tmpjo))
-//					continue ;
-//				this.id2line.put(ln.getId(),ln) ;
-//			}
-//			else
-//			{
-//				old_ln.updateStructByJO(tmpjo);
-//			}
-//		}
-//		return true;
+//		return ret ;
 //	}
 	
-	public void save() throws Exception
+	
+	//save net only
+	public void save() throws IOException
 	{
 		this.belongTo.saveNet(this);
+	}
+	
+	// save not in net graph
+	public void saveExt() throws IOException
+	{
+		this.belongTo.saveNetExt(this);
 	}
 	
 	Thread rtTH = null ;

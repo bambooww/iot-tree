@@ -16,6 +16,9 @@ String net_uid = request.getParameter("net_uid") ;
 ECPComp comp = null ;
 ECPNet net = null ;
 String net_tt = "";
+String container_uid = "" ;
+String comp_uid = "" ;
+String g_container_uid = ECPManager.getInstanceUA().getContainerUID() ;
 if(b_comp)
 {
 	comp = ECPCompManager.getInstance().getCompByUID(net_uid) ;
@@ -25,6 +28,8 @@ if(b_comp)
 		return ;
 	}
 	net_tt = comp.getTitle() ;
+	container_uid = comp.getOwnerLib().getContainerUID() ;
+	comp_uid = comp.getUID() ;
 }
 else
 {
@@ -34,6 +39,7 @@ else
 		out.print("no net found with uid="+net_uid) ;
 		return ;
 	}
+	container_uid = net.getBelongTo().getContainerUID() ;
 	net_tt = net.getTitle() ;
 }
 %><!DOCTYPE html>
@@ -161,6 +167,9 @@ white-space: nowrap;
 <script>
 //dlg.dlg_top=true;
 var net_uid = "<%=net_uid%>" ;
+var container_uid = "<%=container_uid%>"
+var g_container_uid = "<%=g_container_uid%>" ;
+var comp_uid = "<%=comp_uid%>" ;
 var b_comp = <%=b_comp%>;
 var ulang = "<%=Lan.getUsingLang()%>" ;
 //toolbox_init("#toolbar_basic");
@@ -200,8 +209,90 @@ function on_model_chg()
 	//tab_notify();
 }
 
+var editor_plugcb_pm=null ;
+
 function editor_plugcb(jq_ele,tp,di,pn_def,name,val)
 {
+	editor_plugcb_pm = {di:di,name:name,val:val} ;
+	//console.log(11,editor_plugcb_pm)
+	if(tp.indexOf("event_")==0)
+	{
+		dlg.open("../util/di_editplug_"+tp+".jsp?p="+path,
+				{title:"Edit Event",w:'500px',h:'400px',shade: false},
+				['<wbt:g>ok</wbt:g>','<wbt:g>cancel</wbt:g>','<wbt:g>help</wbt:g>'],
+				[
+					function(dlgw)
+					{
+						var ret = dlgw.editplug_get() ;
+						 var cjs = ret.clientjs ;
+						 var sjs = ret.serverjs;
+						 let runname = ret.runname ||"";
+						 if(cjs==null)
+							 cjs = "" ;
+						 if(sjs==null)
+							 sjs = "" ;
+						 di.setEventBinder(name,cjs,sjs,runname) ;
+						 editor.refreshEventEditor();
+						 dlg.close();
+					},
+					function(dlgw)
+					{
+						dlg.close();
+					},
+					function(dlgw)
+					{
+						alert("help") ;
+					}
+				]);
+	}
+	else
+	{
+		var tt = "<wbt:g>edit,props</wbt:g>" ;
+		var bind_tag_only=false;
+		if(tp=="prop_bind")
+		{
+			tt = "<wbt:g>bind,props</wbt:g>" ;
+			bind_tag_only = pn_def.bind_tag_only ;
+		}
+		if(!bind_tag_only)
+			bind_tag_only=false;
+			
+		dlg.open("../util/di_editplug_"+tp+".jsp?bind_tag_only="+bind_tag_only,
+				{title:tt,w:'500px',h:'420px',shade: 0.01},
+				['<wbt:g>ok</wbt:g>','<wbt:g>cancel</wbt:g>'],
+				[
+					function(dlgw)
+					{
+						if(tp=="prop_bind")
+						{
+							var ret = dlgw.editplug_get() ;
+							//console.log(ret);
+							if(ret.unbind)
+							{
+								di.setPropBinder(name,null,false,ret.trans) ;
+							}
+							else
+							{
+								di.setPropBinder(name,ret.jstxt,ret.bexp,ret.trans,ret.need_tag_cached||false) ;
+							}
+							
+							editor.refreshPropBindEditor();
+						}
+						else
+						{
+							var ret = dlgw.editplug_get() ;
+							var v = ret.v ;
+							jq_ele.val(v) ;
+							editor.applyUI2SelectedItem();
+						}
+						dlg.close();
+					},
+					function(dlgw)
+					{
+						dlg.close();
+					}
+				]);
+	}
 	
 }
 
@@ -222,7 +313,9 @@ function init_iottpanel()
 	ecp.DrawLayer.RULE_SHOW=false;
 	ecp.DrawLayer.GRID_SHOW=true;
 	
-	hmiModel = new ecp.ECPModel();
+	hmiModel = new ecp.ECPModel({
+		comp_url:"../ua_hmi/comp_ajax.jsp?op=comp_load",
+	});
 	
 	panel = new ecp.DrawPanel("panel_main",{
 		on_mouse_mv:on_panel_mousemv,
@@ -374,10 +467,10 @@ function trigger_node_tt_edit(node,in_prect)
 
 function on_item_dbclk(node,in_area,ecp,in_rect)
 {
-	//console.log("dbclk ->",node.getPixelXY(),node,in_area,ecp);
+	console.log("dbclk ->",node.getPixelXY(),node,in_area,ecp);
 	if("title"==in_area)
 		trigger_node_tt_edit(node,in_rect)
-	//$("#pop_tt_edit").css("display","block") ;
+
 }
 
 function on_item_keydown(node,keycode,e)
@@ -639,7 +732,7 @@ function on_ecp_menu(nd)
 
 ecp.PopMenu.OnMenuItemsByNode=function(nd)
 {
-	if(nd instanceof ecp.view.ECPBase)
+	if(nd instanceof ecp.view.ECPNode || nd instanceof ecp.view.ECPInOut || nd instanceof ecp.view.ECPConn)
 	{
 		return on_ecp_menu(nd)
 	}
@@ -673,13 +766,21 @@ function on_item_sel_chg(items)
 	}
 	let item = items[0] ;
 
-	if(item instanceof ecp.view.ECPBase)
+	if(item instanceof ecp.view.ECPNode)
 	{
 		cur_single_sel_nd = item ;
+		// console.log(item);
 		dt_plugs.on_ecp_seled(item) ;
 	}
 	
 	update_top_action_btns();
+}
+
+function set_cur_comp_ins_pos_txt(n,txt)
+{
+	if(!cur_single_sel_nd) return ;
+	if(!cur_single_sel_nd.setPosTxt) return ;
+	cur_single_sel_nd.setPosTxt(n,txt)
 }
 
 function update_top_action_btns()
@@ -699,6 +800,12 @@ function update_top_action_btns()
 			<button onclick="do_paste()" style="background-color:#3d5c93" title="<wbt:g>paste</wbt:g>">&nbsp;&nbsp;<i class="fa-solid fa-paste"></i>&nbsp;&nbsp;</button>
 		    <button onclick="add_node_unit()" style="background-color:#3d5c93" title="<wbt:g>add_unit</wbt:g>">&nbsp;&nbsp;<i class="fa-solid fa-plus" title=""></i>&nbsp;&nbsp;</button>
 			<button onclick="add_conn()" style="background-color:#3d5c93" title="<wbt:g>conn</wbt:g>">&nbsp;<i class="fa-solid fa-arrow-trend-up"></i>&nbsp;</button>
+			`;
+	}
+	else
+	{
+		ss += `
+			<button onclick="update_comp_to_net()" style="background-color:#cc9c30" title="">&nbsp;<i class="fa-solid fa-copy"></i><wbt:g>update,comp,to,net</wbt:g>&nbsp;</button>
 			`;
 	}
 		
@@ -831,16 +938,57 @@ plug_items.push({pos:3,name:"props",title_en:"Node Properties",title_cn:"节点�
 if(b_comp)
 {
 	plug_items.push({pos:1,name:"comp_models",title_en:"Component Models",title_cn:"组件型号",icon:"<i class='fa fa-cube'></i>",width:350,url:"./plugs/ecp_comp_models.jsp?",refresh_seled:false})
+	plug_items.push({pos:1,name:"draw_item_lib",title_en:"Draw Item Lib",title_cn:"图元库",icon:"<i class='fa-solid fa-gears'></i>",width:410,url:"/admin/ua_hmi/hmi_left_comp.jsp?",refresh_seled:false})
 }
 else
 {
 	plug_items.push({pos:1,name:"comps",title_en:"Components",title_cn:"组件",icon:"<i class='fa fa-cube'></i>",width:450,url:"./ecp_comp_mgr.jsp?",refresh_seled:false})
-	plug_items.push({pos:1,name:"tags",title_en:"Local Project Tags",title_cn:"本地项目标签",icon:"<i class='fa fa-tags'></i>",width:450,url:"plugs/tn_runtags.jsp?net_id="+this.netid})
-	plug_items.push({pos:1,name:"staticdata",title_en:"Static Data",title_cn:"静态数据",icon:"<i class='fa-regular fa-file-lines'></i>",width:450,url:"plugs/tn_staticdata.jsp?treeid="+this.netid})
-	plug_items.push({pos:3,name:"runblks",title_en:"Node Run Blocks",title_cn:"运行模块",icon:"<i class='fa-solid fa-gear'></i>",width:600,url:"plugs/tn_runblks.jsp?treeid="+this.netid})
+	plug_items.push({pos:1,name:"tags",title_en:"Local Project Tags",title_cn:"本地项目标签",icon:"<i class='fa fa-tags'></i>",width:450,url:"plugs/plug_runtags.jsp?"})
+	//plug_items.push({pos:1,name:"staticdata",title_en:"Static Data",title_cn:"静态数据",icon:"<i class='fa-regular fa-file-lines'></i>",width:450,url:"plugs/tn_staticdata.jsp?treeid="+this.netid})
+	//plug_items.push({pos:3,name:"runblks",title_en:"Node Run Blocks",title_cn:"运行模块",icon:"<i class='fa-solid fa-gear'></i>",width:600,url:"plugs/tn_runblks.jsp?treeid="+this.netid})
 }
 plug_items.push()
 dt_plugs.init(plug_items);
+
+function update_comp_to_net()
+{
+	if(!comp_uid) {dlg.msg("not comp in editor");return;}
+	
+	send_ajax("./ecp_ajax.jsp",{op:"list_net_json",container_uid:g_container_uid},function(bsucc,ret){
+		if(!bsucc||ret.indexOf("[")!=0)
+		{
+			dlg.msg(ret) ;
+			return ;
+		}
+		let net_list = null ;
+		eval("net_list="+ret) ;
+		dlg.open("../util/dlg_sel_in_list.jsp",
+				{title:"Select Net",w:'500px',h:'400px',list_items:net_list},
+				['Ok','Cancel'],
+				[
+					function(dlgw)
+					{
+						var ids = dlgw.get_select();
+						update_to_nets(ids)
+						dlg.close();
+					},
+					function(dlgw)
+					{
+						dlg.close();
+					}
+				]);
+	});
+}
+
+function update_to_nets(net_uids)
+{
+	if(!net_uids||net_uids.length<=0) {dlg.msg("please select one net");return;}
+	send_ajax("ecp_ajax.jsp",{op:"update_net_compins_by_comp",net_uid:net_uids[0],comp_uid:comp_uid},(bsucc,ret)=>{
+		if(!bsucc||ret.indexOf("succ=")!=0) {dlg.msg(ret);return;}
+		dlg.msg(`update [\${ret.substring(5)}] nodes in net`)
+	});
+	
+}
 
 function resize_zz()
 {

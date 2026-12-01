@@ -23,9 +23,9 @@ function DTPlugItem(opt)
 
 var BAR_WIDTH = 50;
 
-function DTPlugs(panel,net_id,lan)
+function DTPlugs(panel,net_uid,lan)
 {
-	this.net_id = net_id ;
+	this.net_uid = net_uid ;
 	this.panel = panel ;
 	this.lan = lan||"en";
 	
@@ -153,9 +153,12 @@ function DTPlugs(panel,net_id,lan)
 				$(".left").find(".not_if").css("display","none")
 				if(pi.url)
 				{
-					let oldsrc = lft.find(".if").attr("src") ;
-					if(!oldsrc || pi.refresh_seled)
-						lft.find(".if").attr("src",pi.url+"&tree_nid="+(this.curNode?this.curNode.id:"")) ;
+					let iff = lft.find(".if")
+					let pi_n = iff.attr("pi_name") ;
+					let oldsrc = iff.attr("src") ;
+					let u = pi.url+"&net_uid="+net_uid+"&comp_ins_id="+(this.curNode?this.curNode.id:"")
+					if(!pi_n || !oldsrc || oldsrc!=u || pi.refresh_seled || pi_n!=pi.name)
+						iff.attr("src",u).attr("pi_name",pi.name) ;
 				}
 				else if(pi.div_id)
 				{
@@ -191,9 +194,12 @@ function DTPlugs(panel,net_id,lan)
 				$(".right").find(".not_if").css("display","none")
 				if(pi.url)
 				{
-					let oldsrc = lft.find(".if").attr("src") ;
-					if(!oldsrc || pi.refresh_seled)
-						lft.find(".if").attr("src",pi.url+"&tree_nid="+(this.curNode?this.curNode.id:"")) ;
+					let iff = lft.find(".if")
+					let pi_n = iff.attr("pi_name") ;
+					let oldsrc = iff.attr("src") ;
+					let u = pi.url+"&net_uid="+net_uid+"&comp_ins_id="+(this.curNode?this.curNode.id:"");
+					if(!pi_n || !oldsrc || oldsrc!=u || pi.refresh_seled || pi_n!=pi.name)
+						iff.attr("src",u).attr("pi_name",pi.name) ;
 				}
 				else if(pi.div_id)
 				{

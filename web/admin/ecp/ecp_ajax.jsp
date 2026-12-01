@@ -17,7 +17,7 @@
 	return ;
 
 String op = request.getParameter("op");
-String mgr_id = request.getParameter("mgr_id");
+String container_uid = request.getParameter("container_uid");
 String net_uid = request.getParameter("net_uid") ;
 String netid = request.getParameter("net_id") ;
 String itemid = request.getParameter("itemid") ;
@@ -30,6 +30,7 @@ String fulltp = request.getParameter("fulltp") ;
 
 String comp_libid = request.getParameter("comp_libid") ;
 String comp_id = request.getParameter("comp_id") ;
+String comp_uid = request.getParameter("comp_uid") ;
 
 String cxt_uid = request.getParameter("cxt_uid") ;
 
@@ -53,15 +54,8 @@ if(Convert.isNotNullEmpty(net_uid))
 		 mnm = (ECPManager)net_c ;
 }
 
-if(Convert.isNotNullEmpty(mgr_id))
-	mnm = ECPManager.getInstanceByMgrId(mgr_id) ;
-
-//ECPManager mnm= ECPManager.getInstanceByMgrId(mgr_id);
-//if(mnm==null)
-//{
-//	out.print("no ECPManager with mgr_id="+mgr_id) ;
-//	return ;
-//}
+if(Convert.isNotNullEmpty(container_uid))
+	mnm = ECPManager.getInstanceByContainerUID(container_uid) ;
 
 ECPNode node=  null ;
 ECPBase item = null ;
@@ -80,6 +74,17 @@ if(Convert.isNotNullEmpty(nodeid))
 	if(node==null)
 	{
 		out.print("no node found with id="+nodeid) ;
+		return ;
+	}
+}
+
+ECPComp comp = null ;
+if(Convert.isNotNullEmpty(comp_uid))
+{
+	comp = ECPCompManager.getInstance().getCompByUID(comp_uid) ;
+	if(comp==null)
+	{
+		out.print("no comp found with comp_uid="+comp_uid) ;
 		return ;
 	}
 }
@@ -138,6 +143,28 @@ try
 			out.print("succ") ;
 		}
 		return ;
+	case "list_net_json":
+		if(!Convert.checkReqEmpty(request, out, "container_uid"))
+			return ;
+		ECPManager ecp_mm = ECPManager.getInstanceByContainerUID(container_uid) ;
+		if(ecp_mm==null)
+		{
+			out.print("no ecp mgr found with container id="+container_uid);
+			return ;
+		}
+		JSONArray jarr = new JSONArray() ;
+		for(ECPNet n:ecp_mm.listNets())
+		{
+			jarr.put(new JSONObject().put("id",n.getUID()).put("title",n.getTitle())) ;
+		}
+		jarr.write(out) ;
+		return ;
+	case "update_net_compins_by_comp":
+		if(!Convert.checkReqEmpty(request, out, "net_uid","comp_uid"))
+			return ;
+		int cc = net.updateCompInsByComp(comp);
+		out.print("succ="+cc) ;
+		return ;
 	case "del_by_ids":
 		if(!Convert.checkReqEmpty(request, out,"net_id", "ids"))
 			return ;
@@ -164,6 +191,6 @@ try
 }
 catch(Exception e)
 {
-	//e.printStackTrace();
+	e.printStackTrace();
 	out.print(e.getMessage()) ;
 }%>

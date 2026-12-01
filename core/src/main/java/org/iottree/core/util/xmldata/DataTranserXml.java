@@ -33,7 +33,6 @@ public class DataTranserXml
 	{
 		XmlData xd = new XmlData();
 		extractXmlDataFromObj(o, xd);
-		
 		return xd;
 	}
 	
