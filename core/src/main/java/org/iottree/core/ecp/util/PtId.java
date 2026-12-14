@@ -10,6 +10,7 @@ public class PtId
 	
 	public String id ; // id for joint or others
 	
+	
 	public PtId(float x,float y,String id)
 	{
 		this.x = x ;
@@ -32,6 +33,16 @@ public class PtId
 	public JSONObject toJO()
 	{
 		return new JSONObject().put("x", this.x).put("y", this.y).putOpt("id", this.id==null?"":this.id);
+	}
+	
+	public boolean fromJO(JSONObject jo)
+	{
+		if(!jo.has("x")) return false;
+		if(!jo.has("y")) return false;
+		this.x = jo.optFloat("x") ;
+		this.y = jo.optFloat("y") ;
+		this.id = jo.optString("id") ;
+		return true ;
 	}
 	
 	public static PtId parseFrom(JSONObject jo)

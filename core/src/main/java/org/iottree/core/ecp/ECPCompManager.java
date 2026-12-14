@@ -88,7 +88,7 @@ public class ECPCompManager
 			for(File mnf:dir.listFiles(ff))
 			{
 				String fn = mnf.getName() ;
-				String id = fn.substring(4,fn.length()-5) ;
+				String id = fn.substring(4) ;
 				ECPCompLib mnn = null;
 				try
 				{
@@ -118,7 +118,6 @@ public class ECPCompManager
 		return edir ;
 	}
 	
-	
 	private static File calCompDir()
 	{
 		return new File(Config.getDataDirBase(),"ecps/comps/");
@@ -143,7 +142,7 @@ public class ECPCompManager
 		return false;
 	}
 	
-	public ECPComp getComp(String lib_id,String comp_id)
+	public ECPCompDef getComp(String lib_id,String comp_id)
 	{
 		ECPCompLib lib = getLibById(lib_id);
 		if(lib==null)
@@ -151,18 +150,18 @@ public class ECPCompManager
 		return lib.getCompById(comp_id) ;
 	}
 	
-	public ECPComp getCompByUID(String comp_uid)
+	public ECPCompDef getCompByUID(String comp_uid)
 	{//comp-00MWU69NPW-00MWU6ZCH100010
 		List<String> ss = Convert.splitStrWith(comp_uid, "-") ;
 		if(ss==null||ss.size()<3) return null ;
 		return this.getComp(ss.get(1), ss.get(2)) ;
 	}
 	
-	public ECPComp findCompById(String comp_id)
+	public ECPCompDef findCompById(String comp_id)
 	{
 		for(ECPCompLib lib:this.getLibMap().values())
 		{
-			ECPComp r = lib.getCompById(comp_id) ;
+			ECPCompDef r = lib.getCompById(comp_id) ;
 			if(r!=null)
 				return r ;
 		}

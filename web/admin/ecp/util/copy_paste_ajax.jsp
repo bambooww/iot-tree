@@ -45,6 +45,7 @@ String t = request.getParameter("t") ;
 String data_tp = request.getParameter("data_tp") ;
 if(Convert.isNullOrEmpty(data_tp))
 	data_tp = "items_json";
+
 	String op = request.getParameter("op");
 	switch(op)
 	{

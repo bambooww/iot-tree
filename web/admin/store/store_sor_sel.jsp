@@ -38,6 +38,9 @@
 		<button class="layui-btn " style="width:80%" onclick="go_to('influxdb','InfluxDB')">Influx DB</button>
 	</div>
 	<div class="sel_item">
+		<button class="layui-btn " style="width:80%" onclick="go_to('neo4j','Neo4J')">Neo4J</button>
+	</div>
+	<div class="sel_item">
 		<button class="layui-btn layui-btn-disabled" style="width:80%" onclick0="go_to('iotdb','IoT DB')">IOT DB</button>
 	</div>
 <script>

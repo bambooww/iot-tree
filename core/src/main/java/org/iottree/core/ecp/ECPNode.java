@@ -1,10 +1,12 @@
 package org.iottree.core.ecp;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 import org.iottree.core.ecp.util.Point;
 import org.iottree.core.ecp.util.Size;
+import org.iottree.core.ecp.util.SubPM;
 import org.iottree.core.util.Convert;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -16,21 +18,6 @@ import org.json.JSONObject;
  */
 public abstract class ECPNode extends ECPBase //extends ECPJtSet
 {
-//	static ECPNode createByTp(ECPNet net,String tp,String id)
-//	{
-//		if(Convert.isNullOrEmpty(tp)||Convert.isNullOrEmpty(id))
-//			return null ;
-//		switch(tp)
-//		{
-//		case ECPCompIns.TP:
-//		case "unit":
-//			return new ECPCompIns(net,id) ;
-////		case ECPComp.TP:
-////			return new ECPComp(net,id) ;
-//		}
-//		return null ;
-//	}
-	
 	ECPNet net;
 	
 	float x = 0 ;
@@ -43,7 +30,11 @@ public abstract class ECPNode extends ECPBase //extends ECPJtSet
 	
 	boolean bEnable = true ;
 	
-	private ArrayList<ECPInOut> inouts = new ArrayList<>() ;
+	boolean hide_rect = false;
+	
+	protected LinkedHashMap<String,ECPInOut> inouts = new LinkedHashMap<>() ;
+	
+	protected LinkedHashMap<String,SubPM> inner_dis = new LinkedHashMap<>() ;
 	
 	private ArrayList<ECPPropsPlugin> plugins = new ArrayList<>() ;
 	
@@ -63,10 +54,16 @@ public abstract class ECPNode extends ECPBase //extends ECPJtSet
 			this.h = cp_nd.h ;
 			this.bEnable = cp_nd.bEnable ;
 			
-			for(ECPInOut io:cp_nd.inouts)
+			for(ECPInOut io:cp_nd.inouts.values())
 			{
 				ECPInOut newio = io.copyMe(this) ;
-				inouts.add(newio) ;
+				inouts.put(newio.getId(),newio) ;
+			}
+			
+			for(SubPM ii:cp_nd.inner_dis.values())
+			{
+				SubPM newii = ii.copyMe() ;
+				inner_dis.put(newii.getId(),newii) ;
 			}
 		}
 	}
@@ -121,40 +118,55 @@ public abstract class ECPNode extends ECPBase //extends ECPJtSet
 	}
 	
 
-	public List<ECPInOut> getInOuts()
+	public LinkedHashMap<String,ECPInOut> getInOuts()
 	{
 		return this.inouts ;
 	}
 	
 	public ECPInOut getInOutById(String id)
 	{
-		for(ECPInOut jt:this.inouts)
-		{
-			if(id.equals(jt.getId()))
-				return jt ;
-		}
-		return null ;
+		return this.getInOuts().get(id) ;
 	}
 	
 	public ECPInOut getInOutByName(String n)
 	{
-		for(ECPInOut jt:this.inouts)
+		for(ECPInOut jt:this.getInOuts().values())
 		{
 			if(n.equals(jt.getName()))
 				return jt ;
 		}
 		return null ;
 	}
+	
+	public LinkedHashMap<String,SubPM> getInnerItems()
+	{
+		return this.inner_dis ;
+	}
+	
+//	public ECPInnerItem getInnerItemById(String id)
+//	{
+//		return this.getInnerItems().get(id) ;
+//	}
+//	
+//	public ECPInnerItem getInnerItemByName(String n)
+//	{
+//		for(ECPInnerItem jt:this.getInnerItems().values())
+//		{
+//			if(n.equals(jt.getName()))
+//				return jt ;
+//		}
+//		return null ;
+//	}
 
 	public ECPInOut removeInOut(String id)
 	{
-		ECPInOut io = getInOutById(id) ;
-		if(io==null)
-			return null ;
-		if(this.inouts.remove(io))
-			return io;
-		return null ;
+		return this.getInOuts().remove(id);
 	}
+	
+//	public ECPInnerItem removeInnerItem(String id)
+//	{
+//		return this.getInnerItems().remove(id) ;
+//	}
 	
 	public List<ECPPropsPlugin> getPlugins()
 	{
@@ -185,7 +197,7 @@ public abstract class ECPNode extends ECPBase //extends ECPJtSet
 	{}
 	
 	@Override
-	public boolean removeMe()
+	public boolean removeMe() throws Exception
 	{
 		return this.getNet().removeNodeById(this.getId())!=null ;
 	}
@@ -196,10 +208,17 @@ public abstract class ECPNode extends ECPBase //extends ECPJtSet
 		ret.put("tp", this.getNodeTP()).put("x", this.x).put("y", this.y)
 				.put("w", this.w).put("h", this.h).put("en", bEnable) ;
 		
+		ret.put("hide_rect", this.hide_rect) ;
+		
 		JSONArray inout_jarr = new JSONArray() ;
 		ret.put("inouts", inout_jarr) ;
-		for(ECPInOut io:this.inouts)
+		for(ECPInOut io:this.inouts.values())
 			inout_jarr.put(io.toJO()) ;
+		
+		JSONArray inner_jarr = new JSONArray() ;
+		ret.put("inner_dis", inner_jarr) ;
+		for(SubPM ii:this.inner_dis.values())
+			inner_jarr.put(ii.toJO()) ;
 		
 		JSONArray plugins_jarr = new JSONArray() ;
 		ret.put("plugins", plugins_jarr) ;
@@ -212,32 +231,32 @@ public abstract class ECPNode extends ECPBase //extends ECPJtSet
 	
 	public boolean fromJO(JSONObject jo)
 	{
-		super.fromJO(jo) ;
-		
 		updateStructByJO(jo);
 		return true;
 	}
 	
 	public void updateStructByJO(JSONObject jo)
 	{
+		super.fromJO(jo) ;
 		//super.updateStructByJO(jo);
 		this.x = jo.optFloat("x",0);
 		this.y = jo.optFloat("y",0);
 		this.w = jo.optFloat("w",100);
 		this.h = jo.optFloat("h",100);
 		this.bEnable = jo.optBoolean("en",true) ;
-		
-		
-		
+		this.hide_rect = jo.optBoolean("hide_rect",false) ;
 		
 		updateByTemp(jo) ;
-		//System.out.println(this.hmicomps) ;
 	}
 	
 	void updateByTemp(JSONObject jo)
 	{// for comp ins using
+		this.w = jo.optFloat("w",100);
+		this.h = jo.optFloat("h",100);
+		this.hide_rect = jo.optBoolean("hide_rect",false) ;
+		
 		JSONArray inout_jarr = jo.optJSONArray("inouts") ;
-		ArrayList<ECPInOut> ios = new ArrayList<>() ;
+		LinkedHashMap<String,ECPInOut> ios = new LinkedHashMap<>() ;
 		if(inout_jarr!=null)
 		{
 			int n = inout_jarr.length() ;
@@ -249,10 +268,26 @@ public abstract class ECPNode extends ECPBase //extends ECPJtSet
 					continue ;
 				ECPInOut io = new ECPInOut(this,tmpid) ;
 				if(io.fromJO(tmpjo))
-					ios.add(io) ;
+					ios.put(io.getId(),io) ;
 			}
 		}
 		this.inouts = ios ;
+		
+		JSONArray inner_jarr = jo.optJSONArray("inner_dis") ;
+		LinkedHashMap<String,SubPM> iis = new LinkedHashMap<>() ;
+		if(inner_jarr!=null)
+		{
+			int n = inner_jarr.length() ;
+			for(int i = 0 ; i < n ; i ++)
+			{
+				JSONObject tmpjo = inner_jarr.getJSONObject(i);
+				SubPM ii = SubPM.createFrom(tmpjo) ;
+				if(ii==null)
+					continue ;
+				iis.put(ii.getId(),ii) ;
+			}
+		}
+		this.inner_dis = iis ;
 		
 //		JSONArray plugin_jarr = jo.optJSONArray("plugins") ;
 //		ArrayList<ECPPropsPlugin> pgs = new ArrayList<>() ;

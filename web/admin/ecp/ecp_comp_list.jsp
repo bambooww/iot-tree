@@ -27,9 +27,9 @@ if(!Convert.checkReqEmpty(request, out, "libid"))
 	JSONArray comp_jarr = new JSONArray() ;
 	if(lib!=null)
 	{
-		for(ECPComp.Head tp:lib.listCompHeads().values())
+		for(ECPCompDef.Head tp:lib.listCompHeads().values())
 		{
-			comp_jarr.put(tp.toJO()) ;
+	comp_jarr.put(tp.toJO()) ;
 		}
 	}
 %><html>

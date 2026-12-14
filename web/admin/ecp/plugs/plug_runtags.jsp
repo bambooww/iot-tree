@@ -12,7 +12,7 @@ if(!Convert.checkReqEmpty(request, out, "net_uid"))
 	return ;
 
 String net_uid = request.getParameter("net_uid") ;
-ECPNet net = ECPManager.getNetByUID(net_uid) ;
+ECPNet net = ECPManager.getInstanceUA().getNetByUID(net_uid) ;
 if(net==null)
 {
 	out.print("no net found") ;

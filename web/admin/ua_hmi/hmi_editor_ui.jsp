@@ -695,7 +695,6 @@ function do_add_di(dicn,opts)
 		dlg.msg("set oper error");
 		return;
 	}
-	
 }
 
 function do_add_pts(tp,opts)
@@ -707,7 +706,6 @@ function do_add_pts(tp,opts)
 		dlg.msg("set oper error");
 		return;
 	}
-	
 }
 
 function do_add_unit_ins(unitid)

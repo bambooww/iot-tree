@@ -17,6 +17,10 @@ public class PosTxt
 	
 	public String txt = null ;
 	
+	public boolean dis_n = false;
+	
+	public boolean dis_t = false;
+	
 	public PosTxt(String name)
 	{
 		this.name = name ;
@@ -31,6 +35,21 @@ public class PosTxt
 	public PosTxt asIcon(String ico)
 	{
 		this.icon = ico ;
+		return this ;
+	}
+	
+	public PosTxt asShow(boolean dis_n,boolean dis_t)
+	{
+		this.dis_n = dis_n ;
+		this.dis_t = dis_t ;
+		return this ;
+	}
+	
+	public PosTxt asPos(int ix,int iy,int r)
+	{
+		this.ix = ix ;
+		this.iy = iy ;
+		this.r = r ;
 		return this ;
 	}
 	
@@ -56,12 +75,15 @@ public class PosTxt
 		this.iy = jo.getFloat("iy") ;
 		this.r = jo.optFloat("r",0) ;
 		this.txt = jo.optString("txt","") ;
+		this.dis_n = jo.optBoolean("dis_n",false) ;
+		this.dis_t = jo.optBoolean("dis_t",false) ;
 	}
 	
 	public JSONObject toJO()
 	{
 		JSONObject r = new JSONObject().put("n", this.name).put("ix",this.ix).put("iy", this.iy)
-				.put("r", this.r).putOpt("ico", this.icon).putOpt("txt", txt);
+				.put("r", this.r).putOpt("ico", this.icon).putOpt("txt", txt)
+				.put("dis_n", dis_n).put("dis_t", dis_t);
 		return r ;
 	}
 	
@@ -78,6 +100,8 @@ public class PosTxt
 		pt.r = jo.optFloat("r",0) ;
 		pt.txt = jo.optString("txt") ;
 		pt.icon = jo.optString("ico") ;
+		pt.dis_n = jo.optBoolean("dis_n",false) ;
+		pt.dis_t = jo.optBoolean("dis_t",false) ;
 		return pt ;
 	}
 }

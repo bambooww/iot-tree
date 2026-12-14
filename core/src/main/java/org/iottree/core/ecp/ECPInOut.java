@@ -17,6 +17,8 @@ import org.json.JSONObject;
  */
 public class ECPInOut extends ECPBase
 {
+	ECPNode owner ;
+	
 	// inner x ratio in unit [0-1]
 	float in_x = 0 ;
 	
@@ -25,19 +27,59 @@ public class ECPInOut extends ECPBase
 	
 	int r90 = 0 ; //0-right 1-down 2-left 3-up
 			
-	
-	ECPNode owner ;
-	
 	// in=false out=false represent no inout meaning,like gnd
 	boolean bOut = true ;
 	
 	boolean bIn = true ;
 	
+	boolean bPortEntry = false;// is net port entry or not
+	
 	public ECPInOut(ECPNode owner,String id)
 	{
 		super(id);
-		
 		this.owner = owner ;
+	}
+	
+	ECPInOut(ECPNode owner,ECPNetPort port,int port_idx,int w,int h)
+	{
+		super(port.getId());
+		this.owner = owner ;
+		this.r90 = port.getR90() ;
+		this.bPortEntry = true ;
+		switch(this.r90)
+		{
+		case 0:
+			this.r90 = 2 ;
+			this.in_x = 0 ;
+			this.in_y = port_idx*20 ;
+			break ;
+		case 1:
+			this.r90 = 3 ;
+			this.in_x = port_idx*20 ;
+			this.in_y = 0 ;
+			break ;
+		case 2:
+			this.r90 = 0 ;
+			this.in_x = w ;
+			this.in_y = port_idx*20 ;
+			break ;
+		case 3:
+			this.r90 = 1 ;
+			this.in_x = port_idx*20 ;
+			this.in_y = h ;
+			break ;
+		}
+		
+		
+		this.updateByPort(port) ;
+	}
+	
+	void updateByPort(ECPNetPort port)
+	{
+		this.name = port.getName() ;
+		this.title = port.getTitle() ;
+		this.bOut = port.isOut() ;
+		this.bIn = port.isIn() ;
 	}
 	
 	public ECPInOut copyMe(ECPNode owner)
@@ -96,6 +138,11 @@ public class ECPInOut extends ECPBase
 		return this.bIn ;
 	}
 	
+	public boolean isPortEntry()
+	{
+		return this.bPortEntry ;
+	}
+	
 	public String getJtId()
 	{
 		return Jt.JT_TP_IO+":"+this.getUID() ;
@@ -151,7 +198,7 @@ public class ECPInOut extends ECPBase
 		ret.put("ix", this.in_x).put("iy", this.in_y).put("r90", this.r90);
 		if(owner!=null)
 			ret.put("owner_id", this.owner.getId()) ;
-		ret.put("out", this.bOut).put("in", bIn);
+		ret.put("out", this.bOut).put("in", bIn).put("port_entry", this.bPortEntry) ;;
 		return ret ;
 	}
 	
@@ -163,6 +210,7 @@ public class ECPInOut extends ECPBase
 		this.r90 = jo.optInt("r90",0) ;
 		this.bIn = jo.optBoolean("in",true) ;
 		this.bOut = jo.optBoolean("out",true) ;
+		this.bPortEntry = jo.optBoolean("port_entry",false) ;
 		return true;
 	}
 	

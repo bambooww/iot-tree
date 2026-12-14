@@ -408,35 +408,35 @@ if(rep.isAutoStart())
 					    </div>
 					   <div class="mod-body">
 							<div class="sub_cc" style="margin-bottom:1px;">
-							<wbt:lang>process,graph</wbt:lang>
+							<wbt:lang>process,graph,group</wbt:lang>
 							<%
 							ECPManager ecpmgr = ECPManager.getInstanceUA() ;
 							String mgr_id = ecpmgr.getMgrId() ;
 							String ecp_c_uid = ecpmgr.getContainerUID() ;
-	for(ECPNet net:ecpmgr.listNets())
+	for(ECPGroupRoot grproot:ecpmgr.listGroupRootMap().values())
 {
-		String netid = net.getId() ;
+		String grp_root_id = grproot.getId() ;
 		String cssstr = "" ;
 		String tmpid = "" ;
-		String net_uid = net.getUID() ;
+		//String net_uid = net.getUID() ;
 %>
 	<span class="lib_item btn_sh_c" >
-		<i class="fa-solid fa-network-wired"></i> &nbsp;<a class="text title" href="javascript:open_ecp('<%=net_uid%>')" data-id="8"><%=net.getTitle() %></a>
+		<i class="fa-solid fa-network-wired"></i> &nbsp;<a class="text title" href="javascript:open_ecp_grp_root('<%=grp_root_id%>')" data-id="8"><%=grproot.getTitle() %></a>
 		
 		<span class="btn_sh">
-			<a href="javascript:ecp_add_or_edit('<%=ecp_c_uid%>','<%=netid %>')" title="edit lib">
+			<a href="javascript:ecp_grp_root_add_or_edit('<%=grp_root_id %>')" title="edit lib">
 	              <span class="fa-stack fa-1x">
 								  <i class="fa fa-square fa-stack-1x"></i>
 								  <i class="fa fa fa-pencil  fa-stack-1x fa-inverse"></i>
 								</span>
 	           </a>
-           <a href="javascript:ecp_export('<%=ecpmgr.getMgrId() %>','<%=netid%>')" title="export">
+           <a href="javascript:ecp_export('','<%=grp_root_id%>')" title="export">
               <span class="fa-stack">
 							  <i class="fa fa-square fa-stack-1x"></i>
 							  <i class="fa fa-arrow-up fa-stack-1x fa-inverse"></i>
 							</span>
            </a>
-           <a class0="btn btn-success " style="color: #e33a3e" href="javascript:ecp_del('<%=ecpmgr.getMgrId() %>','<%=netid%>')" title="delete">
+           <a class0="btn btn-success " style="color: #e33a3e" href="javascript:ecp_grp_root_del('<%=grp_root_id%>')" title="delete">
               <span class="fa-stack">
 							  <i class="fa fa-square fa-stack-1x"></i>
 							  <i class="fa fa fa-times fa-stack-1x fa-inverse"></i>
@@ -447,7 +447,7 @@ if(rep.isAutoStart())
 <%
 }
 %>
-	<span class="lib_item" onclick="ecp_add_or_edit('<%=ecp_c_uid%>')"><i class="fa-solid fa-plus fa-lg"></i></span>
+	<span class="lib_item" onclick="ecp_grp_root_add_or_edit()"><i class="fa-solid fa-plus fa-lg"></i></span>
 				
 						</div>
 						<div style="width:100%;text-align: center"><i class="fa fa-arrow-down"></i></div>
@@ -1414,16 +1414,16 @@ function tree_add_or_edit(treeid)
 
 
 
-function open_ecp(uid)
+function open_ecp_grp_root(id)
 {
-	window.open("./ecp/ecp_net_detail.jsp?net_uid="+uid) ;
+	window.open("./ecp/ecp_root.jsp?grp_root_id="+id) ;
 }
 
-function ecp_del(mgrid,netid)
+function ecp_grp_root_del(id)
 {
-	dlg.confirm('<wbt:lang>del,this,ecp</wbt:lang>?',{btn:['<wbt:lang>yes</wbt:lang>','<wbt:lang>cancel</wbt:lang>'],title:"<wbt:lang>del,confirm</wbt:lang>"},function ()
+	dlg.confirm('<wbt:lang>del,this,ecp,group</wbt:lang>?',{btn:['<wbt:lang>yes</wbt:lang>','<wbt:lang>cancel</wbt:lang>'],title:"<wbt:lang>del,confirm</wbt:lang>"},function ()
 		    {
-					send_ajax("./ecp/ecp_ajax.jsp",{op:"del",mgr_id:mgrid,net_id:netid},function(bsucc,ret){
+					send_ajax("./ecp/ecp_group_ajax.jsp",{op:"grp_root_del",grp_root_id:id},function(bsucc,ret){
 			    		if(!bsucc || ret!='succ')
 			    		{
 			    			dlg.msg("<wbt:lang>del,err</wbt:lang>:"+ret) ;
@@ -1434,16 +1434,16 @@ function ecp_del(mgrid,netid)
 				});
 }
 
-function ecp_add_or_edit(container_uid,netid)
+function ecp_grp_root_add_or_edit(id)
 {
-	var tt = "<wbt:lang>edit,ecp</wbt:lang>" ;
-	if(!netid)
+	var tt = "<wbt:lang>edit,ecp,group</wbt:lang>" ;
+	if(!id)
 	{
-		netid ="" ;
-		tt = "<wbt:lang>add,ecp</wbt:lang>" ;
+		id ="" ;
+		tt = "<wbt:lang>add,ecp,group</wbt:lang>" ;
 	}
 		
-	dlg.open("./ecp/ecp_net_edit.jsp?container_uid="+container_uid+"&net_id="+netid,
+	dlg.open("./ecp/ecp_group_edit.jsp?grp_root_id="+id,
 			{title:tt},
 			['<wbt:lang>ok</wbt:lang>','<wbt:lang>cancel</wbt:lang>'],
 			[
@@ -1455,10 +1455,9 @@ function ecp_add_or_edit(container_uid,netid)
 							 dlg.msg(ret) ;
 							 return;
 						 }
-						 ret.op="add_edit_net" ;
-						 ret.container_uid = container_uid ;
-						 ret.net_id = netid; 
-						 send_ajax("./ecp/ecp_ajax.jsp",ret,(bsucc,rr)=>{
+						 ret.op="grp_root_add_edit" ;
+						 ret.grp_root_id = id; 
+						 send_ajax("./ecp/ecp_group_ajax.jsp",ret,(bsucc,rr)=>{
 							 if(!bsucc || rr.indexOf("succ")!=0)
 								{
 									dlg.msg(rr) ;
@@ -1528,8 +1527,11 @@ function ecpcomplib_open(libid)
 {
 	if(!libid)
 		libid = "" ;
-	dlg.open("./ecp/ecp_comp_mgr.jsp?dlg=true&edit=true&libid="+libid,
-			{title:"<wbt:lang>comp,lib</wbt:lang>",w:'500',h:'560'},
+	let u = "./ecp/ecp_comp_mgr.jsp?dlg=true&detail=true&edit=true&libid="+libid ;
+	dlg.show_over_dlg(true,u,{ratio:"90%",h:false,title:"<wbt:lang>comp,lib</wbt:lang>"});
+	/*
+	dlg.open(,
+			{title:"",w:'500',h:'560'},
 			['<wbt:lang>close</wbt:lang>','<wbt:lang>help</wbt:lang>'],
 			[
 				function(dlgw)
@@ -1541,6 +1543,7 @@ function ecpcomplib_open(libid)
 					dlg.msg("help is under dev");
 				}
 			]);
+	*/
 }
 
 function ecpcomplib_del(libid)

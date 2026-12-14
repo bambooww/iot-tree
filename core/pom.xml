@@ -335,7 +335,12 @@
 		    <version>10.2.0</version>
 		    <scope>compile</scope>
 		</dependency>
-	    
+		
+	    <dependency>
+		    <groupId>org.neo4j.driver</groupId>
+		    <artifactId>neo4j-java-driver</artifactId>
+		    <version>5.28.1</version>
+		</dependency>
 	</dependencies>
 
 	<build>

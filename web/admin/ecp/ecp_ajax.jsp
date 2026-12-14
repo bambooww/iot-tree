@@ -13,7 +13,9 @@
 	org.iottree.core.ecp.*
 	"%><%!
 
-%><%if(!Convert.checkReqEmpty(request, out,"op"))
+%><%
+
+if(!Convert.checkReqEmpty(request, out,"op"))
 	return ;
 
 String op = request.getParameter("op");
@@ -38,20 +40,45 @@ String tp = request.getParameter("tp") ;
 float x = Convert.parseToFloat(request.getParameter("x"),0) ;
 float y = Convert.parseToFloat(request.getParameter("y"),0) ;
 
+String grp_root_id = request.getParameter("grp_root_id");
+ECPGroupRoot grp_root = null ;
+ECPManager ecp_mgr = ECPManager.getInstanceUA() ;
+if(Convert.isNotNullEmpty(grp_root_id))
+{
+	grp_root = ecp_mgr.getGroupRootById(grp_root_id) ;
+	if(grp_root==null)
+	{
+		out.print("no group root found with id="+grp_root_id) ;
+		return ;
+	}
+}
+
+String grp_id = request.getParameter("grp_id") ;
+ECPGroup grp = null ;
+if(Convert.isNotNullEmpty(grp_id))
+{
+	grp = grp_root.findGroupInTree(grp_id) ;
+	if(grp==null)
+	{
+		out.print("no group found with id="+grp_id) ;
+		return ;
+	}
+}
+
 ECPNet net = null;
-ECPManager mnm = null ;
-ECPNetContainer net_c = null ;
+ECPManager mnm = ECPManager.getInstanceUA() ;
+//ECPNetContainer net_c = null ;
 if(Convert.isNotNullEmpty(net_uid))
 {
-	 net = ECPManager.getNetByUID(net_uid) ;
+	 net = mnm.getNetByUID(net_uid) ;
 	 if(net==null)
 	 {
 	 	out.print("no net found") ;
 	 	return ;
 	 }
-	 net_c = net.getBelongTo() ;
-	 if(net_c instanceof ECPManager)
-		 mnm = (ECPManager)net_c ;
+	 //net_c = net.getBelongTo() ;
+	 //if(net_c instanceof ECPManager)
+	//	 mnm = (ECPManager)net_c ;
 }
 
 if(Convert.isNotNullEmpty(container_uid))
@@ -78,7 +105,7 @@ if(Convert.isNotNullEmpty(nodeid))
 	}
 }
 
-ECPComp comp = null ;
+ECPCompDef comp = null ;
 if(Convert.isNotNullEmpty(comp_uid))
 {
 	comp = ECPCompManager.getInstance().getCompByUID(comp_uid) ;
@@ -100,23 +127,28 @@ try
 	switch(op)
 	{
 	case "add_edit_net":
-		if(!Convert.checkReqEmpty(request, out, "name"))
+		if(!Convert.checkReqEmpty(request, out, "grp_root_id","name"))
 			return ;
 		boolean benable = !"false".equals(request.getParameter("enable")) ;
 	
 			if(Convert.isNullOrEmpty(netid))
-				ECPManager.getInstanceUA().createNewNet(name, title, desc,benable) ;
+			{
+				if(!Convert.checkReqEmpty(request, out, "grp_id"))
+					return ;
+				grp_root.createNewNet(grp,name, title, desc,benable) ;
+			}
 			else
-				ECPManager.getInstanceUA().updateNet(netid, name, title, desc,benable);
+				grp_root.updateNet(netid, name, title, desc,benable);
 			out.print("succ") ;
 		
 		return ;
+		
 	case "del_net":
-		if(!Convert.checkReqEmpty(request, out, "net_id"))
+		if(!Convert.checkReqEmpty(request, out,"grp_root_id", "net_id"))
 			return ;
 		try
 		{
-			ECPManager.getInstanceUA().delNet(netid);
+			grp_root.delNet(netid);
 			out.print("succ") ;
 		}
 		catch(Exception e)
@@ -144,25 +176,40 @@ try
 		}
 		return ;
 	case "list_net_json":
-		if(!Convert.checkReqEmpty(request, out, "container_uid"))
-			return ;
-		ECPManager ecp_mm = ECPManager.getInstanceByContainerUID(container_uid) ;
-		if(ecp_mm==null)
-		{
-			out.print("no ecp mgr found with container id="+container_uid);
-			return ;
-		}
+		//if(!Convert.checkReqEmpty(request, out, "grp_root_id"))
+		//	return ;
+		ECPManager ecp_mm = ECPManager.getInstanceUA();//.getInstanceByContainerUID(container_uid) ;
+		//if(ecp_mm==null)
+		//{
+		//	out.print("no ecp mgr found with container id="+container_uid);
+		//	return ;
+		//}
 		JSONArray jarr = new JSONArray() ;
-		for(ECPNet n:ecp_mm.listNets())
+		for(ECPGroupRoot groot:ecp_mm.listGroupRootMap().values())
 		{
-			jarr.put(new JSONObject().put("id",n.getUID()).put("title",n.getTitle())) ;
+			String root_t = groot.getTitle() ;
+			for(ECPNet n:groot.listNets())
+			{
+				jarr.put(new JSONObject().put("id",n.getUID()).put("title",n.getPathTitle()+"["+n.getName()+"]")) ;
+			}
 		}
 		jarr.write(out) ;
 		return ;
 	case "update_net_compins_by_comp":
-		if(!Convert.checkReqEmpty(request, out, "net_uid","comp_uid"))
+		if(!Convert.checkReqEmpty(request, out, "net_uids","comp_uid"))
 			return ;
-		int cc = net.updateCompInsByComp(comp);
+		List<String> nuids = Convert.splitStrWith(request.getParameter("net_uids"), ",") ;
+		int net_cc = 0 ;
+		int cc = 0 ;
+		for(String nuid:nuids)
+		{
+			ECPNet nnn = mnm.getNetByUID(nuid) ;
+			if(nnn==null)
+				continue ;
+			int rc = nnn.updateCompInsByComp(comp);
+			net_cc ++ ;
+			cc += rc ;
+		}
 		out.print("succ="+cc) ;
 		return ;
 	case "del_by_ids":

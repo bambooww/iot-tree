@@ -4,7 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 
-import org.iottree.core.ecp.ECPComp.Head;
+import org.iottree.core.ecp.ECPCompDef.Head;
 import org.iottree.core.util.Convert;
 import org.iottree.core.util.IdCreator;
 import org.json.JSONArray;
@@ -61,9 +61,9 @@ public class ECPCompLibDir extends ECPCompLib
 	}
 
 	@Override
-	public LinkedHashMap<String,ECPComp.Head> loadCompHeads() throws Exception
+	public LinkedHashMap<String,ECPCompDef.Head> loadCompHeads() throws Exception
 	{
-		LinkedHashMap<String,ECPComp.Head> ret = new LinkedHashMap<>() ;
+		LinkedHashMap<String,ECPCompDef.Head> ret = new LinkedHashMap<>() ;
 		if(!dir.exists())
 			return ret ;
 		
@@ -84,11 +84,11 @@ public class ECPCompLibDir extends ECPCompLib
 	}
 	
 	@Override
-	protected void saveCompHeads(LinkedHashMap<String,ECPComp.Head> heads) throws Exception
+	protected void saveCompHeads(LinkedHashMap<String,ECPCompDef.Head> heads) throws Exception
 	{
 		File hf = new File(dir,"_heads.json") ;
 		JSONArray jarr = new JSONArray() ;
-		for(ECPComp.Head h:heads.values())
+		for(ECPCompDef.Head h:heads.values())
 		{
 			jarr.put(h.toJO()) ;
 		}
@@ -131,5 +131,11 @@ public class ECPCompLibDir extends ECPCompLib
 			return ;
 		}
 		Convert.writeFileJO(f, jo);
+	}
+	
+	@Override
+	public File getExtDirByCompId(String comp_id) throws Exception
+	{
+		return new File(dir,"c_"+comp_id+".ext/") ;
 	}
 }

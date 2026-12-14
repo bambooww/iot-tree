@@ -1,8 +1,10 @@
 package org.iottree.core.ecp;
 
+import java.io.File;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import org.iottree.core.ecp.ECPComp.Head;
+import org.iottree.core.ecp.ECPCompDef.Head;
+import org.iottree.core.util.Convert;
 import org.iottree.core.util.IdCreator;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -15,9 +17,9 @@ public abstract class ECPCompLib extends ECPNetContainer
 	
 	String lib_desc ;
 	
-	private transient LinkedHashMap<String,ECPComp.Head> heads = null ;
+	private transient LinkedHashMap<String,ECPCompDef.Head> heads = null ;
 	
-	private transient HashMap<String,ECPComp> id2comp = new HashMap<>() ;
+	private transient HashMap<String,ECPCompDef> id2comp = new HashMap<>() ;
 	
 	public ECPCompLib(String lib_id,String title)
 	{
@@ -83,7 +85,7 @@ public abstract class ECPCompLib extends ECPNetContainer
 		this.lib_desc = d ;
 	}
 	
-	public final LinkedHashMap<String,ECPComp.Head> listCompHeads()
+	public final LinkedHashMap<String,ECPCompDef.Head> listCompHeads()
 	{
 		if(this.heads!=null)
 			return this.heads ;
@@ -107,9 +109,9 @@ public abstract class ECPCompLib extends ECPNetContainer
 		}
 	}
 	
-	public ECPComp getCompById(String comp_id)
+	public ECPCompDef getCompById(String comp_id)
 	{
-		ECPComp comp = this.id2comp.get(comp_id) ;
+		ECPCompDef comp = this.id2comp.get(comp_id) ;
 		if(comp!=null)
 			return comp ;
 		
@@ -131,7 +133,7 @@ public abstract class ECPCompLib extends ECPNetContainer
 			
 			if(jo==null)
 				return null ;
-			comp = new ECPComp(this,comp_id) ;
+			comp = new ECPCompDef(this,comp_id) ;
 			if(!comp.fromJO(jo))
 				return null ;
 			this.id2comp.put(comp_id,comp) ;
@@ -139,10 +141,10 @@ public abstract class ECPCompLib extends ECPNetContainer
 		}
 	}
 	
-	public final ECPComp addNewComp(String title,String desc) throws Exception
+	public final ECPCompDef addNewComp(String title,String desc) throws Exception
 	{
 		String newid = IdCreator.newSeqId() ;
-		ECPComp cp = new ECPComp(this,newid) ;
+		ECPCompDef cp = new ECPCompDef(this,newid) ;
 		cp.setBasic(title,desc);
 		saveComp(cp) ;
 		return cp ;
@@ -156,24 +158,24 @@ public abstract class ECPCompLib extends ECPNetContainer
 	 * @return
 	 * @throws Exception
 	 */
-	public final ECPComp addNewCompByNodeJO(String title,String desc,JSONObject jo) throws Exception
+	public final ECPCompDef addNewCompByNodeJO(String title,String desc,JSONObject jo) throws Exception
 	{
 		String newid = IdCreator.newSeqId() ;
-		ECPComp cp = new ECPComp(this,newid) ;
+		ECPCompDef cp = new ECPCompDef(this,newid) ;
 		cp.setBasic(title,desc);
 		cp.updateStructByJO(jo) ;
 		saveComp(cp) ;
 		return cp ;
 	}
 	
-	public final void saveComp(ECPComp comp) throws Exception
+	public final void saveComp(ECPCompDef comp) throws Exception
 	{
 		JSONObject cjo = comp.toJO() ;
 		this.saveCompById(comp.getId(), cjo);
 		this.updateHead(comp) ;
 	}
 	
-	private void updateHead(ECPComp comp) throws Exception
+	private void updateHead(ECPCompDef comp) throws Exception
 	{
 		Head h = comp.getHead() ;
 		h.update_dt = System.currentTimeMillis() ;
@@ -181,20 +183,24 @@ public abstract class ECPCompLib extends ECPNetContainer
 		this.saveCompHeads(this.listCompHeads()) ;
 	}
 	
-	public final ECPComp removeComp(String comp_id) throws Exception
+	public final ECPCompDef removeComp(String comp_id) throws Exception
 	{
-		ECPComp c = this.getCompById(comp_id) ;
+		ECPCompDef c = this.getCompById(comp_id) ;
 		if(c==null)
 			return null ;
 		this.saveCompById(comp_id, null);
 		this.listCompHeads().remove(comp_id) ;
 		this.saveCompHeads(this.listCompHeads());
+		this.saveExtByCompId(comp_id, null);
+		File ext_dir = this.getExtDirByCompId(comp_id) ;
+		if(ext_dir.exists())
+			Convert.deleteDir(ext_dir) ;
 		return c ;
 	}
 	
-	public final ECPComp setCompBasic(String comp_id,String title,String desc) throws Exception
+	public final ECPCompDef setCompBasic(String comp_id,String title,String desc) throws Exception
 	{
-		ECPComp c = this.getCompById(comp_id) ;
+		ECPCompDef c = this.getCompById(comp_id) ;
 		if(c==null)
 			return null ;
 		c.setTitle(title);
@@ -204,9 +210,9 @@ public abstract class ECPCompLib extends ECPNetContainer
 	
 	protected abstract void saveLibBasic(String title,String desc) throws Exception;
 	
-	protected abstract LinkedHashMap<String,ECPComp.Head> loadCompHeads() throws Exception;
+	protected abstract LinkedHashMap<String,ECPCompDef.Head> loadCompHeads() throws Exception;
 	
-	protected abstract void saveCompHeads(LinkedHashMap<String,ECPComp.Head> heads) throws Exception;
+	protected abstract void saveCompHeads(LinkedHashMap<String,ECPCompDef.Head> heads) throws Exception;
 	
 	protected abstract JSONObject loadCompById(String comp_id) throws Exception;
 	
@@ -215,5 +221,7 @@ public abstract class ECPCompLib extends ECPNetContainer
 	protected abstract JSONObject loadExtByCompId(String comp_id) throws Exception;
 	
 	protected abstract void saveExtByCompId(String comp_id,JSONObject jo) throws Exception;
+	
+	public abstract File getExtDirByCompId(String comp_id) throws Exception;
 }
 

@@ -6,11 +6,11 @@ public abstract class ECPBase
 {
 	private final String id ;
 	
-	private String name ;
+	protected String name ;
 	
-	private String title ;
+	protected String title ;
 	
-	private String desc = null ;
+	protected String desc = null ;
 	
 	public ECPBase(String id)
 	{
@@ -20,6 +20,11 @@ public abstract class ECPBase
 	public String getName()
 	{
 		return this.name ;
+	}
+	
+	public void setName(String n)
+	{
+		this.name = n ;
 	}
 	
 	public final String getId()
@@ -48,18 +53,25 @@ public abstract class ECPBase
 		this.desc = d ;
 	}
 	
-	public abstract boolean removeMe() ;
+	public final void setBasic(String n,String t,String d)
+	{
+		this.name = n ;
+		this.title = t;
+		this.desc = d ;
+	}
+	
+	public abstract boolean removeMe()  throws Exception;
 	
 	public JSONObject toJO()
 	{
-		return new JSONObject().put("id",this.id).putOpt("n", this.name).put("title", this.title).putOpt("d", desc);
+		return new JSONObject().put("id",this.id).putOpt("n", this.name).put("t", this.title).putOpt("d", desc);
 	}
 	
 	public boolean fromJO(JSONObject jo)
 	{
 		this.name = jo.optString("n") ;
-		this.title = jo.optString("title") ;
-		this.desc = jo.optString("desc") ;
+		this.title = jo.optString("t") ;
+		this.desc = jo.optString("d") ;
 		return true;
 	}
 }

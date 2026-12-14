@@ -7,16 +7,15 @@
 	org.iottree.core.dict.*,
 	org.iottree.core.comp.*,
 	org.iottree.core.ecp.*
-	"%><%@ taglib uri="wb_tag" prefix="wbt"%><%
-if(!Convert.checkReqEmpty(request, out, "net_uid"))
+	"%><%@ taglib uri="wb_tag" prefix="wbt"%><%if(!Convert.checkReqEmpty(request, out, "net_uid"))
 	return ;
 boolean b_comp = "true".equalsIgnoreCase(request.getParameter("comp")) ;
 String net_uid = request.getParameter("net_uid") ;
 
-ECPComp comp = null ;
+ECPCompDef comp = null ;
 ECPNet net = null ;
 String net_tt = "";
-String container_uid = "" ;
+//String container_uid = "" ;
 String comp_uid = "" ;
 String g_container_uid = ECPManager.getInstanceUA().getContainerUID() ;
 if(b_comp)
@@ -28,21 +27,20 @@ if(b_comp)
 		return ;
 	}
 	net_tt = comp.getTitle() ;
-	container_uid = comp.getOwnerLib().getContainerUID() ;
+	//container_uid = comp.getOwnerLib().getContainerUID() ;
 	comp_uid = comp.getUID() ;
 }
 else
 {
-	net = ECPManager.getNetByUID(net_uid) ;
+	net = ECPManager.getInstanceUA().getNetByUID(net_uid) ;
 	if(net==null)
 	{
 		out.print("no net found with uid="+net_uid) ;
 		return ;
 	}
-	container_uid = net.getBelongTo().getContainerUID() ;
+	//container_uid = net.getBelongTo().getContainerUID() ;
 	net_tt = net.getTitle() ;
-}
-%><!DOCTYPE html>
+}%><!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
@@ -51,13 +49,13 @@ else
 	<jsp:param value="true" name="simple"/>
 	<jsp:param value="true" name="tab"/>
 </jsp:include>
-<script type="text/javascript" src="../js/tab.js" ></script>
-<link rel="stylesheet" href="../js/tab.css" />
+
 <script src="/_js/ecp/ecp.js?v=1"></script>
 <link type="text/css" href="/_js/mn/ot.css" rel="stylesheet" />
 <script type="text/javascript" src="/_js/bignumber.min.js"></script>
 <script type="text/javascript" src="/_js/jquery.json.js"></script>
 <script type="text/javascript" src="./ecp_plug.js"></script>
+<script type="text/javascript" src="/_js/oc/oc_util.js"></script>
 <style>
 .prompt_p
 {
@@ -134,7 +132,7 @@ white-space: nowrap;
 	}
 %>
 	: [<%=net_tt %>]
-		<span id="net_btns" style="text-align: left;min-width:350px;border:0px solid red;"></span>
+		<span id="net_btns" style="text-align: left;width:550px;border:0px solid red;"></span>
 		<span style="float:right;"><button onclick="save_net()" style="background-color:#ee9236">&nbsp;<i class="fa-solid fa-save"></i>&nbsp;<wbt:g>save</wbt:g></button>&nbsp;&nbsp;</span></div>
 	<div id="panel_main" tabindex="-1"  style="background-color:#1e1e1e;">
 		<div id="prompt_p" class="prompt_p"></div>
@@ -160,14 +158,28 @@ white-space: nowrap;
 <div id="edit_toolbar"  style="display:none"></div>
 	 <div id="cont_props" class="sub_win" style="top:80px;width:350px;bottom:10px;overflow: auto;display:none;position: absolute;">
 		<div class="title">Properties</div>
-		
 	</div>
+<%
+if(b_comp)
+{
+%><div id="toolbar_basic" class="toolbox" style="left:80px;top:80px;width:130px;">
+		<div class="title" style="width:100%;text-align:left;font-size:18px;color:#ccc;vertical-align:middle;height:18px;"><i class="fa fa-wrench fa" onclick="toolbox_show_hide('toolbar_list')"></i></div>
+		<div id="toolbar_list" class="content" style="height0:220px;width:125px;"> 
+			<iframe src="./util/ecp_basic_di.jsp" height="180px" width="100%"></iframe>
+		</div>
+</div>
+<%
+}
+%>
 </body>
 
 <script>
-//dlg.dlg_top=true;
+dlg.dlg_top=true;
+
+toolbox_init("#toolbar_basic");
+
 var net_uid = "<%=net_uid%>" ;
-var container_uid = "<%=container_uid%>"
+// var container_uid = "<%=""%>"
 var g_container_uid = "<%=g_container_uid%>" ;
 var comp_uid = "<%=comp_uid%>" ;
 var b_comp = <%=b_comp%>;
@@ -190,6 +202,14 @@ var dt_plugs = null;
 function prompt_f(msg)
 {
 	dlg.msg(msg) ;
+}
+
+if(b_comp)
+{
+	document.addEventListener('paste', (event) => { //ClipboardEvent
+		intedit.pasteClipboardImg(event) ;
+	})
+	
 }
 
 ecp.util.prompt_reg(prompt_f,prompt_f);
@@ -428,6 +448,7 @@ function reload_net(reload,bfit,end_cb)
 	
 
 var cur_tt_node = null ;
+var cur_txt_tp = null ;
 
 function on_tt_edit_keydown()
 {
@@ -442,7 +463,10 @@ function on_tt_edit_keydown()
 		$("#pop_tt_edit").css("display","none") ;
 		//if(newt==cur_tt_node.getTitle())
 		//	return ;
-		cur_tt_node.setTitle(newt);
+		if("n"==cur_txt_tp)
+			cur_tt_node.setName(newt);
+		else
+			cur_tt_node.setTitle(newt);
 		cur_tt_node.MODEL_fireChged(["title"])
 	}
 }
@@ -453,14 +477,19 @@ function on_tt_edit_blur()
 	$("#panel_main").focus() ;
 }
 
-function trigger_node_tt_edit(node,in_prect)
+function trigger_node_txt_edit(node,in_prect,tp)
 {
 	let r = in_prect;
 	if(!r)
 		r = node.getPixelRect() ;
 	if(!r) {dlg.msg("no bound rect found");return;}
-	let t = node.getTitle() ||"";
+	let t = null;
+	if(tp=='n')
+		t = node.getName()||"" ;
+	else
+		t = node.getTitle() ||"";
 	cur_tt_node = node ;
+	cur_txt_tp = tp ;
 	$("#pop_tt_edit").css("top",r.y+r.h/6+"px").css("left",r.x+"px").css("width",r.w+"px").css("font-size","12px").css("display","block") ;
 	$("#tt").val(t||"").focus() ;
 }
@@ -469,8 +498,9 @@ function on_item_dbclk(node,in_area,ecp,in_rect)
 {
 	console.log("dbclk ->",node.getPixelXY(),node,in_area,ecp);
 	if("title"==in_area)
-		trigger_node_tt_edit(node,in_rect)
-
+		trigger_node_txt_edit(node,in_rect,"t")
+	else if("name"==in_area)
+		trigger_node_txt_edit(node,in_rect,"n")
 }
 
 function on_item_keydown(node,keycode,e)
@@ -577,7 +607,7 @@ function on_node_action(dn,op,pxy,dxy)
 	case "set_io_null":
 		set_io_inout(dn,false,false);return ;
 	case "set_io_title":
-		trigger_node_tt_edit(dn);return ;
+		trigger_node_txt_edit(dn);return ;
 	
 	
 	case "set_runblk":
@@ -620,7 +650,7 @@ function do_paste()
 }
 
 function on_node_plug_clk(node,plug_n)
-{
+{//console.log(plug_n)
 	dt_plugs.show_item(plug_n,false) ;
 }
 
@@ -696,7 +726,7 @@ function on_ecp_menu(nd)
     //if(nd.addECPJoint)
 	//	ret.push(menu2item.add_joint);
 
-    if(nd.addECPInOut)
+    if(nd.addECPInOut && nd.canInOutBeAdded())
     	ret.push(menu2item.add_inout);
     if(nd.addECPPlugin)
     	ret.push(menu2item.add_plugin);
@@ -798,8 +828,10 @@ function update_top_action_btns()
 		ss += `
 			<button onclick="do_copy()" style="background-color:#3d5c93" title="<wbt:g>copy</wbt:g>">&nbsp;<i class="fa-solid fa-copy"></i>&nbsp;</button>
 			<button onclick="do_paste()" style="background-color:#3d5c93" title="<wbt:g>paste</wbt:g>">&nbsp;&nbsp;<i class="fa-solid fa-paste"></i>&nbsp;&nbsp;</button>
-		    <button onclick="add_node_unit()" style="background-color:#3d5c93" title="<wbt:g>add_unit</wbt:g>">&nbsp;&nbsp;<i class="fa-solid fa-plus" title=""></i>&nbsp;&nbsp;</button>
-			<button onclick="add_conn()" style="background-color:#3d5c93" title="<wbt:g>conn</wbt:g>">&nbsp;<i class="fa-solid fa-arrow-trend-up"></i>&nbsp;</button>
+		    <button onclick="add_node_unit()" style="background-color:#3d5c93" title="<wbt:g>add_unit</wbt:g>">&nbsp;&nbsp;<i class="fa-solid fa-plus" title=""></i> <i class="fa-solid fa-microchip"></i>&nbsp;&nbsp;</button>
+		    <button onclick="add_net_port()" style="background-color:#3d5c93" title="<wbt:g>add,net_port</wbt:g>">&nbsp;&nbsp;<i class="fa-solid fa-plus" title=""></i> <i class="fa-solid fa-battery-empty"></i>&nbsp;&nbsp;</button>
+			<button onclick="add_conn()" style="background-color:#3d5c93" title="<wbt:g>conn</wbt:g>">&nbsp;<i class="fa-solid fa-plus" title=""></i> <i class="fa-solid fa-code-branch fa-rotate-90"></i>&nbsp;</button>
+			<button onclick="add_cable()" style="background-color:#3d5c93" title="<wbt:g>cable</wbt:g>">&nbsp;<i class="fa-solid fa-plus" title=""></i> <i class="fa-solid fa-slash"></i>&nbsp;</button>
 			`;
 	}
 	else
@@ -838,6 +870,17 @@ function add_node_unit()
 	}
 }
 
+function add_net_port()
+{
+	if(intedit==null)
+		return;
+	if(!intedit.setOperAddECPNetPort())
+	{
+		dlg.msg("set oper error");
+		return;
+	}
+}
+
 function placeCompIns(comp_def)
 {
 	if(intedit==null)
@@ -850,8 +893,18 @@ function add_conn()
 {
 	if(intedit==null)
 		return;
-	//if(!intedit.setOperAddECPLine({}))
 	if(!intedit.setOperAddECPConn())
+	{
+		dlg.msg("set oper error");
+		return;
+	}
+}
+
+function add_cable()
+{
+	if(intedit==null)
+		return;
+	if(!intedit.setOperAddECPCable())
 	{
 		dlg.msg("set oper error");
 		return;
@@ -871,7 +924,7 @@ function on_editor_prompt(m)
 
 
 function on_del_items(sis)
-{console.log(sis);
+{//console.log(sis);
 	if(sis==null||sis.length<=0)
 		return ;
 
@@ -894,6 +947,28 @@ function on_del_items(sis)
                 	reload_net(true,false);
                 }) ;
     });
+}
+
+function do_add_di(dicn,opts)
+{
+	if(intedit==null)
+		return;
+	if(!intedit.setOperInnerDIAdd(dicn,opts))
+	{
+		dlg.msg("set oper error");
+		return;
+	}
+}
+
+function do_add_pts(tp,opts)
+{
+	if(intedit==null)
+		return;
+	if(!intedit.setOperAddPts(tp,opts))
+	{
+		dlg.msg("set oper error");
+		return;
+	}
 }
 
 function show_hide(n,w)
@@ -934,16 +1009,20 @@ function slide_toggle(obj,w)
 init_iottpanel();
 dt_plugs = new DTPlugs(panel,net_uid,ulang) ;
 let plug_items=[]
-plug_items.push({pos:3,name:"props",title_en:"Node Properties",title_cn:"节点属性",icon:"<i class='fa-solid fa-table-list'></i>",width:300,url:"",div_id:"edit_props",open:true})
+plug_items.push({pos:3,name:"props",title_en:"Node Properties",title_cn:"节点属性",icon:"<i class='fa-solid fa-table-list'></i>",width:300,url:"",div_id:"edit_props",open:false})
+plug_items.push({pos:3,name:"kg",title_en:"K G",title_cn:"知识图谱",icon:"<i class='fa-solid fa-table-list'></i>",width:300,url:"./plugs/plug_runtags.jsp?",fix_url:false,over_dlg:"535px",refresh_seled:true})
 if(b_comp)
 {
-	plug_items.push({pos:1,name:"comp_models",title_en:"Component Models",title_cn:"组件型号",icon:"<i class='fa fa-cube'></i>",width:350,url:"./plugs/ecp_comp_models.jsp?",refresh_seled:false})
+	//plug_items.push({pos:1,name:"comp_models",title_en:"Component Models",title_cn:"组件型号",icon:"<i class='fa fa-cube'></i>",width:350,url:"./plugs/ecp_comp_models.jsp?net_uid="+net_uid,fix_url:true,refresh_seled:false})
+	plug_items.push({pos:1,name:"comp_evts",title_en:"Component Event/Error",title_cn:"组件事件/故障",icon:"<i class='fa fa-bell'></i>",width:350,url:"./plugs/ecp_events_kg.jsp?comp=true&uid="+net_uid,fix_url:false,over_dlg:"835px",refresh_seled:true})
 	plug_items.push({pos:1,name:"draw_item_lib",title_en:"Draw Item Lib",title_cn:"图元库",icon:"<i class='fa-solid fa-gears'></i>",width:410,url:"/admin/ua_hmi/hmi_left_comp.jsp?",refresh_seled:false})
 }
 else
 {
-	plug_items.push({pos:1,name:"comps",title_en:"Components",title_cn:"组件",icon:"<i class='fa fa-cube'></i>",width:450,url:"./ecp_comp_mgr.jsp?",refresh_seled:false})
-	plug_items.push({pos:1,name:"tags",title_en:"Local Project Tags",title_cn:"本地项目标签",icon:"<i class='fa fa-tags'></i>",width:450,url:"plugs/plug_runtags.jsp?"})
+	plug_items.push({pos:1,name:"comps",title_en:"Components",title_cn:"组件",icon:"<i class='fa fa-cube'></i>",width:450,url:"./ecp_comp_mgr.jsp?dlg=true&place=true",fix_url:true,over_dlg:"835px",refresh_seled:false})
+	plug_items.push({pos:1,name:"comp_nets",title_en:"Sub Net Components",title_cn:"子工艺图",icon:"<i class='fa fa-network-wired'></i>",width:300,url:"./plugs/ecp_group_sub_net.jsp?net_uid="+net_uid,fix_url:true,refresh_seled:false})
+	plug_items.push({pos:1,name:"tags",title_en:"Local Project Tags",title_cn:"本地项目标签",icon:"<i class='fa fa-tags'></i>",width:450,url:"./plugs/plug_runtags.jsp?"})
+	plug_items.push({pos:1,name:"comp_ins_evts",title_en:"Component Event/Error",title_cn:"组件事件/故障",icon:"<i class='fa fa-bell'></i>",width:350,url:"./plugs/ecp_events_kg.jsp?",fix_url:false,over_dlg:"835px",refresh_seled:true})
 	//plug_items.push({pos:1,name:"staticdata",title_en:"Static Data",title_cn:"静态数据",icon:"<i class='fa-regular fa-file-lines'></i>",width:450,url:"plugs/tn_staticdata.jsp?treeid="+this.netid})
 	//plug_items.push({pos:3,name:"runblks",title_en:"Node Run Blocks",title_cn:"运行模块",icon:"<i class='fa-solid fa-gear'></i>",width:600,url:"plugs/tn_runblks.jsp?treeid="+this.netid})
 }
@@ -983,7 +1062,7 @@ function update_comp_to_net()
 function update_to_nets(net_uids)
 {
 	if(!net_uids||net_uids.length<=0) {dlg.msg("please select one net");return;}
-	send_ajax("ecp_ajax.jsp",{op:"update_net_compins_by_comp",net_uid:net_uids[0],comp_uid:comp_uid},(bsucc,ret)=>{
+	send_ajax("ecp_ajax.jsp",{op:"update_net_compins_by_comp",net_uids:net_uids.join(','),comp_uid:comp_uid},(bsucc,ret)=>{
 		if(!bsucc||ret.indexOf("succ=")!=0) {dlg.msg(ret);return;}
 		dlg.msg(`update [\${ret.substring(5)}] nodes in net`)
 	});

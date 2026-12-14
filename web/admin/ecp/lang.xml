@@ -10,6 +10,7 @@
   <dd_node id="1" name="io_inout" name_cn="IO输入输出" name_en="In Out" />
   <dd_node id="1" name="io_null" name_cn="无输入输出" name_en="No In Out" />
   <dd_node id="1" name="unit" name_cn="单位" name_en="Unit" />
+  <dd_node id="1" name="net_port" name_cn="网络端口" name_en="Net Port" />
   
   <dd_node id="1" name="plugin" name_cn="插件" name_en="Plugin" />
   <dd_node id="1" name="add_inout_d" name_cn="新增输入输出端子" name_en="Add In Out Pins" />
@@ -19,4 +20,23 @@
   <dd_node id="1" name="preview" name_cn="预览" name_en="Preview" />
   <dd_node id="1" name="place" name_cn="放置" name_en="Place" />
   <dd_node id="1" name="net" name_cn="网络" name_en="Net" />
+  
+  <dd_node id="1" name="dt" name_cn="时间" name_en="Date" />
+  <dd_node id="1" name="lvl" name_cn="级别" name_en="Level" />
+  <dd_node id="1" name="evt_alm_err" name_cn="事件/报警/故障" name_en="Event/Alarm/Error" />
+  <dd_node id="1" name="def" name_cn="定义" name_en="Definition" />
+  <dd_node id="1" name="comp_model" name_cn="组件型号" name_en="Model" />
+  <dd_node id="1" name="c_model" name_cn="型号" name_en="Model" />
+  <dd_node id="1" name="bar_code" name_cn="条码" name_en="Bar Code" />
+  <dd_node id="1" name="unique_code" name_cn="唯一码" name_en="Unique Code" />
+  <dd_node id="1" name="fac_id" name_cn="厂家ID" name_en="Manufacturer ID" />
+  <dd_node id="1" name="fac_tt" name_cn="厂家标题" name_en="Manufacturer Title" />
+  <dd_node id="1" name="sup_tt" name_cn="供应商标题" name_en="Supplier Title" />
+  <dd_node id="1" name="sup_id" name_cn="供应商ID" name_en="Supplier ID" />
+  
+  <dd_node id="1" name="life_tp" name_cn="寿命类型" name_en="Life Type" />
+  <dd_node id="1" name="life_val" name_cn="寿命值(次数/时常)" name_en="Life Value(frequency/duration)" />
+  
+  
+  <dd_node id="1" name="dnd_subprocess" name_cn="拖拽子工艺图到绘图区" name_en="Drag and drop the sub process graph to the drawing area" />
 </dd_class>

@@ -892,10 +892,10 @@ public class UAPrj extends UANodeOCTagsCxt implements IRoot, IOCUnit, IOCDyn, IS
 		return ECPManager.getInstanceByPrj(this) ;
 	}
 	
-	public final List<ECPNet> listECPNetsAll()
-	{
-		return getECPManager().listNets() ;
-	}
+//	public final List<ECPNet> listECPNetsAll()
+//	{
+//		return getECPManager().listNets() ;
+//	}
 
 	@Override
 	public List<NameTitle> getMNContTagListCatTitles()

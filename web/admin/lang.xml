@@ -22,6 +22,7 @@
   <dd_node id="1001" name="ecp" name_cn="设备设施工艺" name_en="Equipment Process" />
   <dd_node id="1001" name="process" name_cn="工艺" name_en="Process" />
   <dd_node id="1001" name="graph" name_cn="图" name_en="Graph" />
+  <dd_node id="1001" name="group" name_cn="分组" name_en="Group" />
   
   <dd_node id="1" name="local_prj" name_cn="本地项目" name_en="Local Projects" />
   <dd_node id="1" name="prj" name_cn="项目" name_en="Project" />

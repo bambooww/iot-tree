@@ -5,8 +5,7 @@
 	org.iottree.core.ecp.*
 	"%><%!
 
-%><%
-if(!Convert.checkReqEmpty(request, out,"op"))
+%><%if(!Convert.checkReqEmpty(request, out,"op"))
 	return ;
 String op = request.getParameter("op");
 String libid = request.getParameter("libid");
@@ -22,7 +21,7 @@ if(Convert.isNotNullEmpty(libid))
 	}
 }
 String comp_id = request.getParameter("compid") ;
-ECPComp comp = null ;
+ECPCompDef comp = null ;
 if(Convert.isNotNullEmpty(comp_id))
 {
 	comp = complib.getCompById(comp_id);
@@ -43,6 +42,10 @@ if(Convert.isNotNullEmpty(comp_uid))
 		return ;
 	}
 }
+
+String search_txt = request.getParameter("search_txt") ;
+
+String model_id = request.getParameter("model_id") ;
 
 String name = request.getParameter("name") ;
 String title = request.getParameter("title") ;
@@ -91,8 +94,14 @@ try
 		if(!Convert.checkReqEmpty(request, out,"libid"))
 			return ;
 		JSONArray hd_jarr = new JSONArray() ;
-		for(ECPComp.Head hd:complib.listCompHeads().values())
+		for(ECPCompDef.Head hd:complib.listCompHeads().values())
 		{
+			if(Convert.isNotNullEmpty(search_txt))
+			{
+				String t = hd.title ;
+				if(Convert.isNullOrEmpty(t) || !t.startsWith(search_txt))
+					continue ;
+			}
 			hd_jarr.put(hd.toJO()) ;
 		}
 		hd_jarr.write(out) ;
@@ -122,6 +131,14 @@ try
 		comp.save();
 		out.print("succ="+comp_id) ;
 		return ;
+	case "del_comp":
+		if(!Convert.checkReqEmpty(request, out,"comp_uid"))
+			return ;
+		if(comp.removeMe())
+			out.print("succ") ;
+		else
+			out.print("delete comp failed") ;
+		return ;
 	case "comp_load_by_uid":
 		if(!Convert.checkReqEmpty(request, out,"comp_uid"))
 			return ;
@@ -134,11 +151,36 @@ try
 		comp.save();
 		out.print("succ") ;
 		return ;
+	case "list_models":
+		if(!Convert.checkReqEmpty(request, out,"comp_uid"))
+			return ;
+		JSONArray jarr = new JSONArray() ;
+		for(ECPCompModel m:comp.listModels().values())
+		{
+			jarr.put(m.toJO()) ;
+		}
+		jarr.write(out) ;
+		return ;
+	case "set_model":
+		if(!Convert.checkReqEmpty(request, out,"comp_uid","jstr"))
+			return ;
+		if(comp.setModelByJO(model_id, input_jo, failedr)!=null)
+			out.print("succ") ;
+		else
+			out.print(failedr.toString()) ;
+		return ;
+	case "del_model":
+		if(!Convert.checkReqEmpty(request, out,"comp_uid","model_id"))
+			return ;
+		if(comp.delModelById(model_id, failedr) !=null)
+			out.print("succ");
+		else
+			out.print(failedr.toString()) ;
+		return ;
 	}
 }
 catch(Exception ee)
 {
 	ee.printStackTrace();
 	out.print(ee.getMessage());
-}
-%>
+}%>

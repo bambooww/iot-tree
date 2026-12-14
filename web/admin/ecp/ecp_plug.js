@@ -8,6 +8,8 @@ function DTPlugItem(opt)
 	this.width = opt.width ;
 	this.url = opt.url ;
 	this.refresh_seled=(opt.refresh_seled===false?false:true)
+	this.fix_url = opt.fix_url||false
+	this.over_dlg = opt.over_dlg||false
 	this.div_id = opt.div_id ;
 	this.open = opt.open||false;
 	this.pos = opt.pos||1 ;
@@ -22,6 +24,8 @@ function DTPlugItem(opt)
 }
 
 var BAR_WIDTH = 50;
+
+var __page_dt_plugs = null ;
 
 function DTPlugs(panel,net_uid,lan)
 {
@@ -43,6 +47,8 @@ function DTPlugs(panel,net_uid,lan)
 	this.curRightItem = null ;
 	
 	this.curNode = null ;
+	
+	__page_dt_plugs = this ;
 	
 	this.set_plug_item=function(opt)
 	{
@@ -126,21 +132,65 @@ function DTPlugs(panel,net_uid,lan)
 	
 	
 	this.show_item = function(n,db_hide)
-	{
+	{//console.log("show_item",n,db_hide)
 		let pi = null;
 		if(n)
 		{
 			pi = this.get_plug_item(n) ;
 			if(!pi) return ;
 		}
-		if(db_hide==undefined||db_hide==null)
+		if(db_hide===undefined||db_hide===null)
 			db_hide = true ;
+		
+		if(pi.over_dlg)
+		{
+			//if(db_hide) {dlg.show_over_dlg(false) ;return;}
+			this.show_pi_over_dlg(pi)
+			return ;
+		}
+		
 		this.show_pi_item(pi,db_hide) ;
+	}
+	
+	this.cur_over_dlg_pi = null ;
+	
+	this.show_pi_over_dlg=function(pi)
+	{
+		//let u = pi.url
+		let u = pi.url+"&net_uid="+net_uid+"&uid="+(this.curNode?this.curNode.getUID():"");
+		let left = true ;
+		if(pi.pos==1)
+		{
+			left=true;
+			let lft = $("#left") ;
+			let iff = lft.find(".if")
+			let pi_n = iff.attr("pi_name") ;
+			let oldsrc = iff.attr("src") ;
+			this.curLeftItem = pi ;
+			this.curRightItem = null ;
+		}
+		else if(pi.pos==3)
+		{
+			left=false;
+			this.curRightItem = pi ;
+			this.curLeftItem = null ;
+		}
+		if(this.cur_over_dlg_pi!=pi)
+			dlg.show_over_dlg(false,"",{hide_quick:true}) ;
+		let opt = {overlay_hide:true,left:left,ratio:pi.over_dlg,h:false,title:pi.getTitle(this.lan)}
+		dlg.show_over_dlg(true,u,opt);
+		this.cur_over_dlg_pi = pi;
 	}
 	
 	this.show_pi_item=function(pi,db_hide)
 	{
 		if(!pi) return;
+		if(pi.over_dlg)
+		{
+			this.cur_over_dlg_pi = pi ;
+			if(!dlg.is_show_over_dlg()) return ;
+		}
+		
 		if(pi.pos==1)
 		{//left
 			let lft = $("#left") ;
@@ -156,9 +206,40 @@ function DTPlugs(panel,net_uid,lan)
 					let iff = lft.find(".if")
 					let pi_n = iff.attr("pi_name") ;
 					let oldsrc = iff.attr("src") ;
-					let u = pi.url+"&net_uid="+net_uid+"&comp_ins_id="+(this.curNode?this.curNode.id:"")
-					if(!pi_n || !oldsrc || oldsrc!=u || pi.refresh_seled || pi_n!=pi.name)
-						iff.attr("src",u).attr("pi_name",pi.name) ;
+					if(pi.fix_url)
+					{
+						if(!oldsrc || pi.name!==pi_n)
+						{
+							let u = pi.url
+							if(pi.over_dlg)
+							{
+								//dlg.show_over_dlg(true,u,{overlay_hide:true,left:true,ratio:pi.over_dlg,h:false,title:pi.getTitle(this.lan)});
+								dlg.update_over_dlg_url(u,pi.getTitle(this.lan)) ;
+								this.curLeftItem = pi ;
+								return ;
+							}
+							else
+								iff.attr("src",u).attr("pi_name",pi.name) ;		
+						}
+						//return ;
+					}
+					else
+					{
+						let u = pi.url+"&net_uid="+net_uid+"&uid="+(this.curNode?this.curNode.getUID():"");
+						if(!pi_n || !oldsrc || oldsrc!=u || pi.refresh_seled || pi_n!=pi.name)
+						{//console.log(u)
+							if(pi.over_dlg)
+							{
+								//dlg.show_over_dlg(true,u,{overlay_hide:true,left:true,ratio:pi.over_dlg,h:false,title:pi.getTitle(this.lan)});
+								dlg.update_over_dlg_url(u,pi.getTitle(this.lan)) ;
+								this.curLeftItem = pi ;
+								return;
+							}
+							else
+								iff.attr("src",u).attr("pi_name",pi.name) ;
+						}
+							
+					}
 				}
 				else if(pi.div_id)
 				{
@@ -197,9 +278,39 @@ function DTPlugs(panel,net_uid,lan)
 					let iff = lft.find(".if")
 					let pi_n = iff.attr("pi_name") ;
 					let oldsrc = iff.attr("src") ;
-					let u = pi.url+"&net_uid="+net_uid+"&comp_ins_id="+(this.curNode?this.curNode.id:"");
-					if(!pi_n || !oldsrc || oldsrc!=u || pi.refresh_seled || pi_n!=pi.name)
-						iff.attr("src",u).attr("pi_name",pi.name) ;
+					if(pi.fix_url)
+					{
+						if(!oldsrc || pi.name!==pi_n)
+						{
+							let u = pi.url
+							if(pi.over_dlg)
+							{
+								//dlg.show_over_dlg(true,u,{overlay_hide:true,left:false,ratio:pi.over_dlg,h:false,title:pi.getTitle(this.lan)});
+								dlg.update_over_dlg_url(u,pi.getTitle(this.lan)) ;
+								this.curRightItem = pi ;
+								return ;
+							}
+							else
+								iff.attr("src",u).attr("pi_name",pi.name) ;		
+						}
+					}
+					else
+					{
+						let u = pi.url+"&net_uid="+net_uid+"&uid="+(this.curNode?this.curNode.getUID():"");
+						if(!pi_n || !oldsrc || oldsrc!=u || pi.refresh_seled || pi_n!=pi.name)
+						{
+							if(pi.over_dlg)
+							{
+								//dlg.show_over_dlg(true,u,{overlay_hide:true,left:true,ratio:pi.over_dlg,h:false,title:pi.getTitle(this.lan)});
+								dlg.update_over_dlg_url(u,pi.getTitle(this.lan)) ;
+								this.curRightItem = pi ;
+								return;
+							}
+							else
+								iff.attr("src",u).attr("pi_name",pi.name) ;
+						}
+							
+					}
 				}
 				else if(pi.div_id)
 				{
@@ -246,10 +357,9 @@ function DTPlugs(panel,net_uid,lan)
 			this.curRightItem = null ;
 		}
 	}
-	
-	
+
 	this.on_ecp_seled=function(nd)
-	{//console.log(nd);
+	{ //console.log("on_ecp_seled",nd);
 		this.curNode=nd;
 		if(this.curLeftItem)
 			this.show_pi_item(this.curLeftItem,false) ;

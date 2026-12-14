@@ -22,27 +22,24 @@ String compid = request.getParameter("compid") ;
 		lib = ECPCompManager.getInstance().getLibById(libid) ;
 		if(lib==null)
 		{
-			out.print("no lib found") ;
-			return ;
+	out.print("no lib found") ;
+	return ;
 		}
 		lib_title = lib.getLibTitle() ;
 	}
 		
-		ECPComp comp = null ;
-		if(Convert.isNotNullEmpty(compid))
+	ECPCompDef comp = null ;
+	if(Convert.isNotNullEmpty(compid))
+	{
+		comp = lib.getCompById(compid) ;
+		if(comp==null)
 		{
-			comp = lib.getCompById(compid) ;
-			if(comp==null)
-			{
-				out.print("no comp found") ;
-				return ;
-			}
-			title = comp.getTitle() ;
-			desc = comp.getDesc() ;
+	out.print("no comp found") ;
+	return ;
 		}
-		
-		
-				
+		title = comp.getTitle() ;
+		desc = comp.getDesc() ;
+	}
 %>
 <html>
 <head>

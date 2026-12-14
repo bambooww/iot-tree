@@ -16,7 +16,7 @@ import org.json.JSONObject;
  */
 public class ECPCompModel
 {
-	ECPComp belongTo ;
+	ECPCompDef belongTo ;
 
 	String id ;
 	
@@ -40,14 +40,14 @@ public class ECPCompModel
 	
 	public long lifeVal = -1 ;
 	
-	public ECPCompModel(ECPComp belongto,String id,String n)
+	public ECPCompModel(ECPCompDef belongto,String id,String n)
 	{
 		this.belongTo = belongto ;
 		this.id = id ;
 		this.name = n ;
 	}
 	
-	public ECPComp getBelongTo()
+	public ECPCompDef getBelongTo()
 	{
 		return this.belongTo ;
 	}
@@ -67,9 +67,52 @@ public class ECPCompModel
 		return desc ;
 	}
 	
+	public String getBarCode()
+	{
+		if(this.barCode==null)
+			return "" ;
+		return this.barCode ;
+	}
+	
+	public String getUniqueCode()
+	{
+		if(this.uniqueCode==null)
+			return "" ;
+		return this.uniqueCode ;
+	}
+	
+	public String getFacId()
+	{
+		if(this.facId==null)
+			return "" ;
+		return this.facId ;
+	}
+	
+	public String getFacTT()
+	{
+		if(this.facTT==null)
+			return "" ;
+		return this.facTT ;
+	}
+	
+	public String getSupplierId()
+	{
+		if(this.supplierId==null)
+			return "" ;
+		return this.supplierId ;
+	}
+	
+	public String getSupplierTT()
+	{
+		if(this.supplierTT==null)
+			return "" ;
+		return this.supplierTT ;
+	}
+	
 	public JSONObject toJO()
 	{
 		JSONObject ret = new JSONObject().put("id", this.id).put("n", this.name)
+				.putOpt("comp_uid", this.belongTo.getUID())
 				.putOpt("d", this.desc).putOpt("bar_code", barCode).put("unique_code",this.uniqueCode)
 				.putOpt("fac_id", this.facId).putOpt("fac_tt", this.facTT)
 				.putOpt("sup_id", this.supplierId).putOpt("sup_tt",this.supplierTT);
@@ -100,7 +143,7 @@ public class ECPCompModel
 		}
 	}
 	
-	public static ECPCompModel createFromJO(ECPComp comp,JSONObject jo,StringBuilder failedr)
+	public static ECPCompModel createFromJO(ECPCompDef comp,JSONObject jo,StringBuilder failedr)
 	{
 		String n = jo.optString("n") ;
 		if(Convert.isNullOrEmpty(n))
@@ -112,7 +155,7 @@ public class ECPCompModel
 		return fromJO(comp,jo) ;
 	}
 	
-	public static ECPCompModel fromJO(ECPComp comp,JSONObject jo)
+	public static ECPCompModel fromJO(ECPCompDef comp,JSONObject jo)
 	{
 		String id = jo.optString("id") ;
 		String n = jo.optString("n") ;

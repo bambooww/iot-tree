@@ -14,22 +14,23 @@ import org.iottree.core.util.Convert;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-public class ECPCompIns extends ECPNode
+public class ECPCompIns extends ECPNodeExt
 {
-	
-	
 	public static final String PN_TAGS_NUM = "tags_num" ;
+	public static final String PN_INS_TT = "ins_tt" ;
 	public static final String TP = "comp_ins" ;
 	
 	private String ref_comp_id="" ;
 	
 	private String ref_comp_model_id = "" ;
 	
-	private boolean reverse = false;
+	//private boolean reverse = false;
+	
+	private int r90 = 0 ; //0-right 1-down 2-left 3-up
 	
 	private HashMap<String,PosTxt> name2postxt = new HashMap<>() ;
 	
-	private transient ECPComp refComp = null ;
+	private transient ECPCompDef refComp = null ;
 	//private ArrayList<String> tag_paths = new ArrayList<>() ;
 	
 	// ext 
@@ -56,12 +57,17 @@ public class ECPCompIns extends ECPNode
 		return TP;
 	}
 	
+	public String getUID()
+	{
+		return this.getNet().getUID()+"-"+this.getId() ;
+	}
+	
 	public String getRefCompId()
 	{
 		return this.ref_comp_id ;
 	}
 	
-	public ECPComp getRefComp()
+	public ECPCompDef getRefComp()
 	{
 		if(refComp!=null)
 			return this.refComp ;
@@ -74,12 +80,12 @@ public class ECPCompIns extends ECPNode
 	
 	public ECPCompModel getRefModel()
 	{
-		if(Convert.isNullOrEmpty(this.ref_comp_id))
+		if(Convert.isNullOrEmpty(this.ref_comp_model_id))
 			return null ;
-		ECPComp c = this.getRefComp() ;
+		ECPCompDef c = this.getRefComp() ;
 		if(c==null)
 			return null ;
-		return c.getModelById(this.ref_comp_id) ;
+		return c.getModelById(this.ref_comp_model_id) ;
 	}
 	
 	public LinkedHashMap<String,ECPProp> listCompInsPropsMap()
@@ -134,7 +140,7 @@ public class ECPCompIns extends ECPNode
 		
 		LinkedHashMap<String,ECPProp> ups = new LinkedHashMap<>() ;
 		
-		ECPComp c = getRefComp() ;
+		ECPCompDef c = getRefComp() ;
 		if(c!=null)
 			ups.putAll(c.listCompPropsMap());
 		
@@ -157,34 +163,7 @@ public class ECPCompIns extends ECPNode
 	
 	public ECPEvent setCompInsEventByJO(String evt_n,JSONObject jo,StringBuilder failedr) throws Exception
 	{
-		ECPEvent p = null ;
-		LinkedHashMap<String,ECPEvent> n2e = listCompInsEventsMap() ;
-		if(Convert.isNotNullEmpty(evt_n))
-		{
-			p = this.getCompInsEventByName(evt_n) ;
-			if(p==null)
-			{
-				failedr.append("no event found with name="+evt_n) ;
-				return null ;
-			}
-			
-			if(jo==null)
-			{
-				n2e.remove(evt_n) ;
-				this.saveCompInsExt() ;
-				return p ;
-			}
-			p.fromJO(jo) ;
-			this.saveCompInsExt() ;
-			return p ;
-		}
-		
-		p = ECPEvent.createFromJO(jo, failedr) ;
-		if(p==null)
-			throw new Exception(failedr.toString()) ;
-		n2e.put(p.name,p) ;
-		this.saveCompInsExt() ;
-		return p ;
+		return setNodeExtEventByJO(evt_n,jo,failedr) ;
 	}
 	
 	public LinkedHashMap<String,ECPEvent> getUsingEventsMap()
@@ -194,7 +173,7 @@ public class ECPCompIns extends ECPNode
 		
 		LinkedHashMap<String,ECPEvent> ups = new LinkedHashMap<>() ;
 		
-		ECPComp c = getRefComp() ;
+		ECPCompDef c = getRefComp() ;
 		if(c!=null)
 		{
 			var mp = c.listCompEventsMap() ;
@@ -242,6 +221,11 @@ public class ECPCompIns extends ECPNode
 		clearCache() ;
 	}
 	
+	private PosTxt getPosTxt(String n)
+	{
+		return this.name2postxt.get(n) ;
+	}
+	
 	private PosTxt getOrCreatePosTxt(String n,String txt,String icon)
 	{
 		PosTxt pt = this.name2postxt.get(n) ;
@@ -268,7 +252,14 @@ public class ECPCompIns extends ECPNode
 		if(tags!=null)
 			tagn = tags.size();
 		
-		PosTxt pt = getOrCreatePosTxt(PN_TAGS_NUM,""+tagn,"\\uf02c") ;
+		PosTxt pt = getPosTxt(PN_TAGS_NUM) ;
+		if(pt==null)
+			pt = getOrCreatePosTxt(PN_TAGS_NUM,""+tagn,"\\uf02c").asShow(false, true) ;
+		ret.add(pt) ;
+		
+		pt = getPosTxt(PN_INS_TT) ;
+		if(pt==null)
+			pt = getOrCreatePosTxt(PN_INS_TT, this.getTitle(), "").asShow(false,true).asPos(5, 15, 0) ;
 		ret.add(pt) ;
 		
 		return ret ;
@@ -278,10 +269,18 @@ public class ECPCompIns extends ECPNode
 	public JSONObject toJO()
 	{
 		JSONObject jo = super.toJO() ;
+		jo.put("uid",this.getUID()) ;
 		jo.putOpt("ref_comp_id", ref_comp_id) ;
+		ECPCompDef comp_def = this.getRefComp() ;
+		if(comp_def!=null)
+		{
+			jo.putOpt("ref_comp_tt", comp_def.getTitle()) ;
+			jo.put("w", comp_def.getW());
+			jo.put("h", comp_def.getH());
+		}
 		jo.putOpt("ref_comp_model_id", ref_comp_model_id) ;
-		jo.putOpt("reverse", reverse) ;
-		
+		// jo.putOpt("reverse", reverse) ;
+		jo.put("r90",this.r90) ;
 
 		JSONArray jarr = new JSONArray() ;
 		jo.put("pos_txts", jarr) ;
@@ -295,10 +294,18 @@ public class ECPCompIns extends ECPNode
 	
 	public void updateStructByJO(JSONObject jo)
 	{
+		float w = this.getW() ;
+		float h = this.getH() ;
+		
 		super.updateStructByJO(jo);
+		
+		this.w = w ;
+		this.h = h ;//w h cannot be changed
+		
 		this.ref_comp_id = jo.optString("ref_comp_id") ;
 		this.ref_comp_model_id = jo.optString("ref_comp_model_id") ;
-		this.reverse = jo.optBoolean("reverse") ;
+		// this.reverse = jo.optBoolean("reverse") ;
+		this.r90 = jo.optInt("r90",0) ;
 		
 //		JSONArray jarr = jo.optJSONArray("tag_paths") ;
 //		ArrayList<String> tagps = new ArrayList<>() ;
@@ -333,7 +340,7 @@ public class ECPCompIns extends ECPNode
 	 * update instance when comp changed
 	 * @param comp
 	 */
-	public boolean updateByComp(ECPComp comp)
+	public boolean updateByComp(ECPCompDef comp)
 	{
 		if(Convert.isNullOrEmpty(this.ref_comp_id))
 			return false;
@@ -349,11 +356,16 @@ public class ECPCompIns extends ECPNode
 		return true;
 	}
 	
-	
-	public JSONObject extractExtJO()
+	@Override
+	public LinkedHashMap<String,ECPEvent> listNodeExtEventsMap()
 	{
-		JSONObject jo = new JSONObject() ;
-		jo.put("id",this.getId()) ;
+		return this.listCompInsEventsMap() ;
+	}
+	
+	@Override
+	public JSONObject extractNodeExtJO()
+	{
+		JSONObject jo = super.extractNodeExtJO() ;
 		
 		jo.putOpt("tag_paths", this.tag_paths) ;
 		
@@ -370,7 +382,8 @@ public class ECPCompIns extends ECPNode
 		return jo ;
 	}
 	
-	void injectExtJO(JSONObject jo)
+	@Override
+	protected void injectNodeExtJO(JSONObject jo)
 	{
 		this.tag_paths = Convert.transJSONArrayToStrList(jo.optJSONArray("tag_paths")) ;
 		
@@ -413,4 +426,12 @@ public class ECPCompIns extends ECPNode
 	{
 		this.getNet().saveExt();
 	}
+	
+	@Override
+	public void saveNodeExt() throws Exception
+	{
+		this.saveCompInsExt() ;
+	}
+	
+	
 }

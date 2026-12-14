@@ -104,6 +104,8 @@ public abstract class Source extends ExchgObj
 			return new SourceInfluxDB();
 		case "iotdb":
 			return new SourceIoTDB() ;
+		case "neo4j":
+			return new SourceNeo4J();
 		default:
 			return null ;
 		}
