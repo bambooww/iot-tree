@@ -93,6 +93,8 @@ public class UACodeItem
 			
 			codeCS = cxt.scriptCompile(bblock, tmps);
 			
+			if(bblock)
+				cxt.scriptEvalSrc(codeCS) ;
 //			if(blockFn!=null)
 //			{
 //				codeCS.eval() ;
@@ -111,49 +113,7 @@ public class UACodeItem
 	public boolean initItem(UAContext cxt) //throws ScriptException
 	{
 		return initItem(cxt,"$input") ;
-//		if(Convert.isNullOrEmpty(this.codeTxt))
-//			return false;
-//		this.cxt = cxt ;
-//		this.codeTxt = this.codeTxt.trim();
-//		boolean bblock = false;
-//		if(codeTxt.startsWith("{"))
-//		{//block 
-//			blockFn = createUniqueFn() ;
-//			this.codeTxt = "function "+blockFn+"($input)"+this.codeTxt ;
-//			bblock=true ;
-//		}
-//		
-//		//this.codeTxt = UAContext.FN_TEMP_VAR+"."+blockFn+"=function($input)"+this.codeTxt ;
-//		//this.codeTxt = "function "+blockFn+"($input)"+this.codeTxt ;
-//		try
-//		{
-//			//cxt.getScriptEngine().eval(this.codeTxt);
-//			
-//			Compilable cp = (Compilable)cxt.getScriptEngine() ;
-//			codeCS = cp.compile(this.codeTxt) ;
-//			if(bblock)
-//				codeCS.eval() ;
-////			if(blockFn!=null)
-////			{
-////				codeCS.eval() ;
-////				callFnCS = cp.compile(UAContext.FN_TEMP_VAR+"."+blockFn+"($input)") ;
-////			}
-//			bValid = true ;
-//			return true;
-//		}
-//		catch(Exception e)
-//		{
-//			e.printStackTrace();
-//			return false;
-//		}
 	}
-	
-//	public void initItem()
-//	{
-//		Context context = Context.newBuilder().allowAllAccess(true).allowHostClassLoading(true).allowHostAccess(HostAccess.ALL).allowIO(true).allowNativeAccess(true).build();
-//		context.getBindings(UANode.JS_NAME).putMember("mydalong",dalong);
-//		context.
-//	}
 	
 	private String createUniqueFn()
 	{
